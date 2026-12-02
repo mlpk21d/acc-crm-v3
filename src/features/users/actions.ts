@@ -12,7 +12,7 @@ const changeSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("access"),
     role: z.enum(editableRoles),
-    permissions: z.record(z.enum(managedModules as [ManagedModule, ...ManagedModule[]]), z.boolean()),
+    permissions: z.partialRecord(z.enum(managedModules as [ManagedModule, ...ManagedModule[]]), z.boolean()).optional(),
   }),
   z.object({ action: z.literal("delete") }),
 ]);
@@ -29,7 +29,8 @@ export async function changeManagedUser(id: string, change: UserChange) {
   if (result === "protected") return { error: "The Super Admin account is protected." };
   if (result === "missing") return { error: "This user is no longer in the list." };
 
-  if (result === "invalid_role") return { error: "Choose Admin or Authenticated to change this user’s role." };
+  if (result === "permissions_forbidden") return { error: "You do not have access to change permissions." };
+  if (result === "invalid_role") return { error: "You cannot make this role change." };
 
   revalidatePath("/users");
   revalidatePath(`/users/${target.data}/edit`);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { can, canAssignModule, editableRoles, isAdministrator, managedModules, modulePermissionEnabled } from "../src/features/auth/permissions.ts";
+import { can, canAssignModule, canChangeUserRole, canEditUserModule, editableRoles, isAdministrator, managedModules, modulePermissionEnabled } from "../src/features/auth/permissions.ts";
 
 test("administrators receive all configured permissions", () => {
   for (const permission of [
@@ -98,4 +98,19 @@ test("Super Admin has full access and is excluded from editable roles", () => {
   assert.equal(can(access, "invoices:write"), true);
   assert.equal(can(access, "projects:financials"), true);
   assert.equal(can(access, "users:manage"), true);
+});
+
+test("only Super Admin can change the Permissions grant or assign and remove the Admin role", () => {
+  assert.equal(can("admin", "permissions:manage"), true);
+  assert.equal(can({ role: "admin", moduleAccess: { permissions: false } }, "permissions:manage"), false);
+  assert.equal(can({ role: "admin", moduleAccess: { permissions: false } }, "users:manage"), true);
+  assert.equal(can({ role: "authenticated", moduleAccess: { permissions: true } }, "permissions:manage"), false);
+  assert.equal(canEditUserModule("admin", "admin", "permissions"), false);
+  assert.equal(canEditUserModule("super_admin", "admin", "permissions"), true);
+  assert.equal(canEditUserModule("super_admin", "authenticated", "permissions"), false);
+  assert.equal(canChangeUserRole("admin", "authenticated", "admin"), false);
+  assert.equal(canChangeUserRole("admin", "admin", "authenticated"), false);
+  assert.equal(canChangeUserRole("admin", "manager", "authenticated"), true);
+  assert.equal(canChangeUserRole("super_admin", "authenticated", "admin"), true);
+  assert.equal(canChangeUserRole("super_admin", "admin", "authenticated"), true);
 });

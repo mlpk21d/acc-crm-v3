@@ -103,16 +103,17 @@ Apply migration 0028 before opening Signup Links. Set `APP_URL` to the V3 site o
 | Path | Purpose |
 | --- | --- |
 | `src/features/users/user-management-table.tsx` | Five-column user table with clickable names and confirmed deletion |
-| `src/features/users/user-access-form.tsx` | Dedicated role and nine-module permission form with a single save |
+| `src/features/users/user-access-form.tsx` | Role editor and permission controls shown only to users with Permissions access |
 | `src/features/users/actions.ts` | Validated administrator-only account mutations |
 | `src/features/users/data.ts` | Newest-first account list and transactional role changes, permission updates, and soft deletion with session revocation |
 | `src/db/migrations/0027_user_management.sql` | Adds Authenticated role, optional usernames, nullable module overrides, and listing index |
 | `tests/auth-permissions.test.mjs` | Role defaults and independent module access regression coverage |
+| `src/db/migrations/0032_manage_user_permissions.sql` | Allows only ordinary Admin profiles to store a Permissions override |
 | `src/db/migrations/0031_super_admin.sql` | Promotes and protects the first CRM profile as the sole Super Admin |
 | `src/db/migrations/0030_granular_user_permissions.sql` | Persists independent module overrides and carries forward existing Vendors and Files access |
 | `tests/integration/user-management-db.test.mjs` | Account mutation, authorization, soft deletion, and session revocation regression coverage |
 
-New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins have module access by default, and explicit denials also apply to admins. The Roles permission stays on for admins so they can manage other accounts. Admins cannot edit or remove their own account through this screen. Apply migrations through 0031 before starting this app version. The first CRM profile is the sole Super Admin, with full access and protection against role changes, permission changes and deletion. Unchecked permissions hide sidebar links and block direct requests. Authenticated accounts cannot receive Roles or Settings. Roles permits eligible non-admin users to view the Users directory. Account changes, signup invitations, destructive record actions, and project financial editing require an administrator.
+New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins have module access by default, and explicit denials also apply to admins. The Roles permission stays on for admins so they can manage other accounts. Admins cannot edit or remove their own account through this screen. Apply migrations through 0032 before starting this app version. The first CRM profile is the sole Super Admin, with full access and protection against role changes, permission changes and deletion. Unchecked permissions hide sidebar links and block direct requests. Authenticated accounts cannot receive Roles, Permissions, or Settings. Admins have Permissions by default, and Super Admin alone can change that grant or assign or remove the Admin role. Admins without Permissions keep User Management access and see the Edit User page without its permission controls; the server rejects permission writes from those accounts. Roles permits eligible non-admin users to view the Users directory. Account changes, signup invitations, destructive record actions, and project financial editing require an administrator.
 
 ## Contacts feature index
 

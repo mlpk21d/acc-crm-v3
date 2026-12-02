@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { ButtonIcon } from "@/components/button-icon";
+import { can, managedModules, modulePermissionEnabled, type ManagedModule } from "@/features/auth/permissions";
 import { requirePermission } from "@/features/auth/session";
 import { getManagedUser } from "@/features/users/data";
 import { UserAccessForm } from "@/features/users/user-access-form";
@@ -16,6 +17,16 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
   if (!user) notFound();
   if (user.role === "super_admin") redirect("/forbidden");
 
+  const targetAccess = {
+    role: user.role,
+    moduleAccess: { ...user.module_permissions, contacts: user.perm_contacts, projects: user.perm_projects },
+  };
+  const initialPermissions = can(admin, "permissions:manage")
+    ? Object.fromEntries(managedModules.map((permissionModule) => [
+      permissionModule, modulePermissionEnabled(targetAccess, permissionModule),
+    ])) as Record<ManagedModule, boolean>
+    : undefined;
+
   return (
     <section>
       <div className="page-heading contact-edit-heading">
@@ -25,7 +36,13 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
           <p>{user.display_name} · {user.email}</p>
         </div>
       </div>
-      <UserAccessForm user={user} ownAccount={user.id === admin.id} />
+      <UserAccessForm
+        userId={user.id}
+        initialRole={user.role}
+        viewerRole={admin.role}
+        initialPermissions={initialPermissions}
+        ownAccount={user.id === admin.id}
+      />
     </section>
   );
 }

@@ -16,6 +16,7 @@ const modulePermissions = {
   door_orders: ["door_orders:read", "door_orders:write"],
   files: ["files:read"],
   roles: ["roles:read"],
+  permissions: ["permissions:manage"],
   settings: ["settings:manage"],
 } as const;
 
@@ -23,7 +24,7 @@ export type ManagedModule = keyof typeof modulePermissions;
 export const managedModules = Object.keys(modulePermissions) as ManagedModule[];
 export const managedModuleLabels: Record<ManagedModule, string> = {
   contacts: "Contacts", projects: "Projects", vendors: "Vendors", invoices: "Invoices",
-  proposals: "Proposals", door_orders: "Door Orders", files: "Files", roles: "Roles", settings: "Settings",
+  proposals: "Proposals", door_orders: "Door Orders", files: "Files", roles: "Roles", permissions: "Permissions", settings: "Settings",
 };
 
 export type CrmAccess = {
@@ -50,7 +51,20 @@ export function isAdministrator(role: CrmRole): boolean {
 
 export function canAssignModule(role: CrmRole, module: ManagedModule): boolean {
   if (role === "super_admin" || (role === "admin" && module === "roles")) return false;
+  if (module === "permissions") return role === "admin";
   return role !== "authenticated" || (module !== "roles" && module !== "settings");
+}
+
+export function canEditUserModule(actorRole: CrmRole, targetRole: CrmRole, module: ManagedModule): boolean {
+  return isAdministrator(actorRole) && canAssignModule(targetRole, module)
+    && (module !== "permissions" || actorRole === "super_admin");
+}
+
+export function canChangeUserRole(actorRole: CrmRole, currentRole: CrmRole, nextRole: CrmRole): boolean {
+  if (!isAdministrator(actorRole) || currentRole === "super_admin" || nextRole === "super_admin") return false;
+  if (nextRole === currentRole) return true;
+  if (nextRole === "manager" || nextRole === "staff") return false;
+  return actorRole === "super_admin" || (currentRole !== "admin" && nextRole !== "admin");
 }
 
 function moduleOverride(access: CrmAccess, module: ManagedModule): boolean | null | undefined {

@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 
-import { canAssignModule, isAdministrator, managedModules, modulePermissionEnabled, type CrmAccess, type CrmRole, type ManagedModule } from "../auth/permissions.ts";
+import { can, canAssignModule, canChangeUserRole, canEditUserModule, isAdministrator, managedModules, modulePermissionEnabled, type CrmAccess, type CrmRole, type ManagedModule } from "../auth/permissions.ts";
 
 export type ManagedUserSummary = {
   id: string;
@@ -18,7 +18,7 @@ export type ManagedUser = ManagedUserSummary & {
 };
 
 export type UserChange =
-  | { action: "access"; role: CrmRole; permissions: Record<ManagedModule, boolean> }
+  | { action: "access"; role: CrmRole; permissions?: Partial<Record<ManagedModule, boolean>> }
   | { action: "delete" };
 
 export async function listManagedUsers(pool: Pool): Promise<ManagedUserSummary[]> {
@@ -77,10 +77,15 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
 
     switch (change.action) {
       case "access": {
-        if (change.role === "super_admin" || ((change.role === "staff" || change.role === "manager") && change.role !== target.role)) {
+        if (!canChangeUserRole(actor.role, target.role, change.role)) {
           await client.query("ROLLBACK");
           return "invalid_role";
         }
+        if (change.permissions && !can({ role: actor.role, moduleAccess: actor.module_permissions }, "permissions:manage")) {
+          await client.query("ROLLBACK");
+          return "permissions_forbidden";
+        }
+
         const previous = { ...target.module_permissions, contacts: target.perm_contacts, projects: target.perm_projects };
         const access = { role: target.role, moduleAccess: previous };
         const overrides = { ...previous };
@@ -89,8 +94,10 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
             delete overrides[permissionModule];
             continue;
           }
-          const enabled = change.permissions[permissionModule];
-          if (change.role !== target.role || enabled !== modulePermissionEnabled(access, permissionModule)) {
+          if (!canEditUserModule(actor.role, change.role, permissionModule)) continue;
+
+          const enabled = change.permissions?.[permissionModule];
+          if (enabled !== undefined && (change.role !== target.role || enabled !== modulePermissionEnabled(access, permissionModule))) {
             overrides[permissionModule] = enabled;
           }
         }
