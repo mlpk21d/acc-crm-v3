@@ -40,8 +40,7 @@ export async function createSignupLink(form: FormData) {
   }
   const invitation = await issueInvitation(pool, admin.id, recipient, days.data);
   if (!invitation) return { error: "Administrator access is required." };
-  // Keep the invite secret out of request URLs and server access logs.
-  url.hash = new URLSearchParams({ token: invitation.token }).toString();
+  url.searchParams.set("token", invitation.token);
   revalidatePath("/settings/invitations");
   return { invitation: { id: invitation.id, url: url.toString() } };
 }

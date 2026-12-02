@@ -13,7 +13,9 @@ export function SignupForm() {
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
+    const { search, hash } = window.location;
+    const token = new URLSearchParams(search).get("token")
+      ?? new URLSearchParams(hash.slice(1)).get("token");
     if (token && codeInput.current && !codeInput.current.value) {
       codeInput.current.value = token;
     }
