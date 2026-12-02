@@ -9,7 +9,7 @@ import { requirePermission } from "@/features/auth/session";
 import { auth } from "@/lib/auth";
 import { getDbPool } from "@/lib/db";
 import { getServerEnv } from "@/lib/env";
-import { issueInvitation, redeemInvitation, revokeInvitation } from "./data";
+import { issueInvitation, redeemInvitation, revokeInvitation, signupAccountExists } from "./data";
 
 const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const expirySchema = z.coerce.number().int().min(1).max(365);
@@ -33,7 +33,12 @@ export async function createSignupLink(form: FormData) {
   if (!days.success) return { error: "Choose a whole number between 1 and 365 days." };
 
   const url = new URL("/sign-up", getServerEnv().APP_URL);
-  const invitation = await issueInvitation(getDbPool(), admin.id, parsedEmail?.data ?? null, days.data);
+  const pool = getDbPool();
+  const recipient = parsedEmail?.data ?? null;
+  if (recipient && await signupAccountExists(pool, recipient)) {
+    return { error: "That email is already assigned to an ACC CRM account or profile. Use a different email or have the existing user sign in." };
+  }
+  const invitation = await issueInvitation(pool, admin.id, recipient, days.data);
   if (!invitation) return { error: "Administrator access is required." };
   // Keep the invite secret out of request URLs and server access logs.
   url.hash = new URLSearchParams({ token: invitation.token }).toString();
@@ -58,11 +63,29 @@ export async function completeSignup(form: FormData) {
   }
 
   const { token, email, password, firstName, lastName } = parsed.data;
-  const error = "Unable to create your account. Check the invitation and email or ask an administrator for a new link.";
   try {
-    if (!await redeemInvitation(getDbPool(), token, { email, firstName, lastName, password })) return { error };
-  } catch {
-    return { error };
+    const outcome = await redeemInvitation(getDbPool(), token, { email, firstName, lastName, password });
+    if (outcome === "invalid_invitation") {
+      return { error: "This invitation code is invalid, expired, revoked, or already used. Ask an administrator for a new link." };
+    }
+    if (outcome === "email_mismatch") {
+      console.warn("[ACC CRM signup] Invitation email mismatch.");
+      return { error: "Use the email address the invitation was issued to." };
+    }
+    if (outcome === "account_conflict") {
+      // Keep the public response neutral to avoid confirming which emails are registered.
+      console.warn("[ACC CRM signup] Existing authentication account or CRM profile conflicts with signup.");
+      return { error: "We couldn’t complete signup. If you already have an ACC CRM account, sign in. Otherwise, ask an administrator for help." };
+    }
+  } catch (error) {
+    // PostgreSQL error details can contain user input. Log only safe schema identifiers and code.
+    const fields = error as { code?: unknown; table?: unknown; constraint?: unknown } | null;
+    const diagnostic = Object.fromEntries(
+      Object.entries({ code: fields?.code, table: fields?.table, constraint: fields?.constraint })
+        .filter(([, value]) => typeof value === "string" && /^[a-zA-Z0-9_]{1,63}$/.test(value)),
+    );
+    console.error("[ACC CRM signup] Account creation failed.", diagnostic);
+    return { error: "The CRM couldn’t create your account. Ask an administrator to check the server log." };
   }
 
   try {

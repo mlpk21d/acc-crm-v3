@@ -13,6 +13,8 @@ export type Invitation = {
   active: boolean;
 };
 
+export type SignupOutcome = "created" | "invalid_invitation" | "email_mismatch" | "account_conflict";
+
 type InviteAccount = { email: string; firstName: string; lastName: string; password: string };
 
 function digest(token: string) {
@@ -28,6 +30,17 @@ export async function listInvitations(pool: Pool) {
     ORDER BY i.created_at DESC, i.id DESC
   `);
   return rows;
+}
+
+export async function signupAccountExists(db: Pick<Pool, "query">, email: string): Promise<boolean> {
+  const result = await db.query(
+    `SELECT 1 FROM public."user" WHERE lower(email) = $1
+     UNION ALL
+     SELECT 1 FROM public.crm_users WHERE lower(email) = $1 AND deleted_at IS NULL
+     LIMIT 1`,
+    [email],
+  );
+  return Boolean(result.rowCount);
 }
 
 export async function issueInvitation(pool: Pool, adminId: string, email: string | null, days: number) {
@@ -54,7 +67,8 @@ export async function revokeInvitation(pool: Pool, adminId: string, id: string) 
   return result.rowCount === 1;
 }
 
-export async function redeemInvitation(pool: Pool, token: string, account: InviteAccount): Promise<boolean> {
+export async function redeemInvitation(pool: Pool, token: string, account: InviteAccount): Promise<SignupOutcome> {
+  const tokenHash = digest(token);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -62,18 +76,23 @@ export async function redeemInvitation(pool: Pool, token: string, account: Invit
       UPDATE public.crm_invitations SET used_at = clock_timestamp()
       WHERE token_hash = $1 AND used_at IS NULL AND revoked_at IS NULL
         AND expires_at > clock_timestamp() AND (email IS NULL OR email = $2)
-    `, [digest(token), account.email]);
+    `, [tokenHash, account.email]);
     if (claimed.rowCount !== 1) {
+      const active = await client.query(
+        `SELECT 1 FROM public.crm_invitations
+         WHERE token_hash = $1 AND used_at IS NULL AND revoked_at IS NULL
+           AND expires_at > clock_timestamp() AND email <> $2`,
+        [tokenHash, account.email],
+      );
       await client.query("ROLLBACK");
-      return false;
+      return active.rowCount ? "email_mismatch" : "invalid_invitation";
     }
 
     const name = `${account.firstName} ${account.lastName}`;
     const authId = randomUUID();
-    const existing = await client.query('SELECT 1 FROM public."user" WHERE lower(email) = $1', [account.email]);
-    if (existing.rowCount) {
+    if (await signupAccountExists(client, account.email)) {
       await client.query("ROLLBACK");
-      return false;
+      return "account_conflict";
     }
 
     // Keep invitation consumption, Better Auth credentials, and CRM access in one transaction.
@@ -91,10 +110,13 @@ export async function redeemInvitation(pool: Pool, token: string, account: Invit
       VALUES ($1, $2, $3, $4, 'authenticated')
     `, [authId, name, account.email, account.email.split("@")[0]]);
     await client.query("COMMIT");
-    return true;
+    return "created";
   } catch (error) {
     await client.query("ROLLBACK");
-    if (error && typeof error === "object" && "code" in error && error.code === "23505") return false;
+    if (
+      error && typeof error === "object" && "code" in error && error.code === "23505" &&
+      "constraint" in error && (error.constraint === "user_email_key" || error.constraint === "crm_users_email_active_unique")
+    ) return "account_conflict";
     throw error;
   } finally {
     client.release();

@@ -33,22 +33,22 @@ test("signup invitations are admin-only, hashed, email-scoped, expiring, revocab
     const listed = (await listInvitations(pool)).find((row) => row.id === invitation.id);
     assert.equal(listed.active, true);
     assert.equal(Object.hasOwn(listed, "token_hash"), false);
-    assert.equal(await redeemInvitation(pool, invitation.token, { ...account, email: `wrong-${email}` }), false);
+    assert.equal(await redeemInvitation(pool, invitation.token, { ...account, email: `wrong-${email}` }), "email_mismatch");
 
     assert.equal(await revokeInvitation(pool, nonAdmin, revoked.id), false);
     assert.equal(await revokeInvitation(pool, admin, revoked.id), true);
-    assert.equal(await redeemInvitation(pool, revoked.token, account), false);
+    assert.equal(await redeemInvitation(pool, revoked.token, account), "invalid_invitation");
     await pool.query(
       "UPDATE public.crm_invitations SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE id = $1",
       [expired.id],
     );
-    assert.equal(await redeemInvitation(pool, expired.token, account), false);
+    assert.equal(await redeemInvitation(pool, expired.token, account), "invalid_invitation");
 
     const signups = await Promise.all([
       redeemInvitation(pool, invitation.token, account),
       redeemInvitation(pool, invitation.token, account),
     ]);
-    assert.equal(signups.filter(Boolean).length, 1);
+    assert.deepEqual(signups.sort(), ["created", "invalid_invitation"]);
     const { rows: [user] } = await pool.query(
       `SELECT u.role, u."emailVerified", a.password, c.role AS crm_role, c.is_active,
               c.perm_contacts, c.perm_projects
@@ -67,8 +67,15 @@ test("signup invitations are admin-only, hashed, email-scoped, expiring, revocab
     assert.equal(await revokeInvitation(pool, admin, invitation.id), false);
 
     const duplicate = await issueInvitation(pool, admin, email, 7);
-    assert.equal(await redeemInvitation(pool, duplicate.token, account), false);
+    assert.equal(await redeemInvitation(pool, duplicate.token, account), "account_conflict");
     assert.equal((await listInvitations(pool)).find((row) => row.id === duplicate.id).active, true);
+
+    const profileOnly = await issueInvitation(pool, admin, `nonadmin-${email}`, 7);
+    assert.equal(
+      await redeemInvitation(pool, profileOnly.token, { ...account, email: `nonadmin-${email}` }),
+      "account_conflict",
+    );
+    assert.equal((await listInvitations(pool)).find((row) => row.id === profileOnly.id).active, true);
   } finally {
     try {
       await pool.query("DELETE FROM public.crm_invitations WHERE created_by = $1", [admin]);

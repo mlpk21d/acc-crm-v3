@@ -90,7 +90,7 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 | `src/features/settings/settings-frame.tsx` | Shared Settings navigation for Dropdown Options, Signup Links, and Import |
 | `src/features/invitations/signup-links.tsx` | Active and inactive cards, creation modal, one-time copy display, and confirmed revocation |
 | `src/features/invitations/signup-form.tsx` | Invitation signup form with the link's prefilled code |
-| `src/features/invitations/actions.ts` | Admin-only issuance and revocation, public signup validation, and Better Auth sign-in |
+| `src/features/invitations/actions.ts` | Admin-only issuance and revocation, signup rejection messages and redacted server diagnostics, and Better Auth sign-in |
 | `src/features/invitations/data.ts` | Token hashing, invitation status and atomic claim, credential, and profile creation |
 | `src/db/migrations/0028_signup_invitations.sql` | Hashed invitations with expiry, usage and revocation tracking |
 | `tests/integration/signup-invitations-db.test.mjs` | Verifies invitation authorization, lifecycle, and concurrent redemption |
