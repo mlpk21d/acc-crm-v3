@@ -11,7 +11,7 @@ const privateHeaders = { "Cache-Control": "private, no-store" };
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentCrmUser();
   if (!user) return new Response("Please sign in to download this report.", { status: 401, headers: privateHeaders });
-  if (!can(user.role, "projects:read")) return new Response("Forbidden", { status: 403, headers: privateHeaders });
+  if (!can(user, "projects:read")) return new Response("Forbidden", { status: 403, headers: privateHeaders });
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return new Response("Project not found", { status: 404, headers: privateHeaders });

@@ -5,12 +5,11 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
 import { getDbPool } from "@/lib/db";
-import { can, type CrmPermission, type CrmRole } from "@/features/auth/permissions";
+import { can, type CrmAccess, type CrmPermission, type CrmRole } from "@/features/auth/permissions";
 
-export type CurrentCrmUser = {
+export type CurrentCrmUser = CrmAccess & {
   id: string;
   displayName: string;
-  role: CrmRole;
 };
 
 export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
@@ -21,8 +20,10 @@ export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
     id: string;
     display_name: string;
     role: CrmRole;
+    perm_contacts: boolean | null;
+    perm_projects: boolean | null;
   }>(
-    `SELECT id, display_name, role
+    `SELECT id, display_name, role, perm_contacts, perm_projects
      FROM public.crm_users
      WHERE auth_user_id = $1
        AND is_active = true
@@ -33,7 +34,12 @@ export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
   const user = result.rows[0];
   if (!user) return null;
 
-  return { id: user.id, displayName: user.display_name, role: user.role };
+  return {
+    id: user.id,
+    displayName: user.display_name,
+    role: user.role,
+    moduleAccess: { contacts: user.perm_contacts, projects: user.perm_projects },
+  };
 }
 
 export async function requireCrmUser(): Promise<CurrentCrmUser> {
@@ -44,6 +50,6 @@ export async function requireCrmUser(): Promise<CurrentCrmUser> {
 
 export async function requirePermission(permission: CrmPermission): Promise<CurrentCrmUser> {
   const user = await requireCrmUser();
-  if (!can(user.role, permission)) redirect("/forbidden");
+  if (!can(user, permission)) redirect("/forbidden");
   return user;
 }

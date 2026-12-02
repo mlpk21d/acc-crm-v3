@@ -1,13 +1,21 @@
 import { requirePermission } from "@/features/auth/session";
-
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { listManagedUsers } from "@/features/users/data";
+import { UserManagementTable } from "@/features/users/user-management-table";
+import { getDbPool } from "@/lib/db";
 
 export default async function UsersPage() {
-  await requirePermission("users:manage");
+  const admin = await requirePermission("users:manage");
+  const users = await listManagedUsers(getDbPool());
+
   return (
-    <PagePlaceholder
-      title="Users"
-      description="Manage CRM users, access, and permissions."
-    />
+    <section className="users-page">
+      <div className="page-heading">
+        <div>
+          <h1>User Management</h1>
+          <p>Manage user accounts and roles</p>
+        </div>
+      </div>
+      <UserManagementTable users={users} currentUserId={admin.id} />
+    </section>
   );
 }

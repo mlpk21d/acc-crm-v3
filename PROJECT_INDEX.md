@@ -44,7 +44,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `tests/auth-password-roundtrip.test.mjs` | Better Auth password hash and verification compatibility regression test |
 | `docs/authentication.md` | Setup sequence, security constraints, local CSRF policy and verification checklist |
 | `src/features/auth/session.ts` | Session-to-CRM-user authorization lookup |
-| `src/features/auth/permissions.ts` | Explicit role/permission matrix |
+| `src/features/auth/permissions.ts` | Role defaults and per-user Contacts/Projects access |
 | `src/features/auth/login-form.tsx` | Email/password sign-in form; distinguishes cross-site navigation security rejection from credential errors |
 | `src/features/auth/sign-out-button.tsx` | Session sign-out in CRM header |
 | `src/app/api/auth/access/route.ts` | No-store check of active CRM session authorization |
@@ -77,9 +77,22 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/projects/[id]` | `src/app/(crm)/projects/[id]/page.tsx` | Project detail |
 | `/projects/[id]/edit` | `src/app/(crm)/projects/[id]/edit/page.tsx` | Edit project |
 | `/settings` | `src/app/(crm)/settings/page.tsx` | Five legacy dropdown categories: Type, Region, Status, Project Status, Manufacturers |
-| `/users` | `src/app/(crm)/users/page.tsx` | Scaffolded |
+| `/users` | `src/app/(crm)/users/page.tsx` | Admin-only User Management, matching the legacy table and row actions |
 
 Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden/page.tsx` (access denied). Route groups do not change public URLs.
+
+## Users feature index
+
+| Path | Purpose |
+| --- | --- |
+| `src/features/users/user-management-table.tsx` | Legacy-style account table, role selectors, permission toggles, and confirmed deletion |
+| `src/features/users/actions.ts` | Validated administrator-only account mutations |
+| `src/features/users/data.ts` | Newest-first account list and transactional role changes, permission updates, and soft deletion with session revocation |
+| `src/db/migrations/0027_user_management.sql` | Adds Authenticated role, optional usernames, nullable module overrides, and listing index |
+| `tests/auth-permissions.test.mjs` | Role defaults and independent module access regression coverage |
+| `tests/integration/user-management-db.test.mjs` | Account mutation, authorization, soft deletion, and session revocation regression coverage |
+
+New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins retain full CRM access and cannot edit or remove their own account through this screen. Apply migration 0027 before starting this app version.
 
 ## Contacts feature index
 
@@ -141,7 +154,7 @@ Outstanding fidelity and functional work (do not mark complete):
 | Table | Role |
 | --- | --- |
 | `public.schema_migrations` | Tracks applied SQL migration versions and checksums |
-| `public.crm_users` | CRM profiles and roles, distinct from authentication accounts |
+| `public.crm_users` | CRM profiles, roles, optional usernames, and module access, distinct from authentication accounts |
 | `public.contacts` | Initial contact details, audit references, and soft deletion |
 
 **Run:** `npm run db:migrate` after copying `.env.example` to `.env.local` and configuring PostgreSQL. Migration has been authored but NOT executed against a database in this session.

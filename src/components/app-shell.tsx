@@ -44,7 +44,7 @@ function NavIcon({ name }: { name: IconName }) {
 export function AppShell({ children, user }: { children: ReactNode; user: CurrentCrmUser }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const links = navigation.filter((item) => !("permission" in item) || can(user.role, item.permission));
+  const links = navigation.filter((item) => !("permission" in item) || can(user, item.permission));
 
   const sidebar = (mobile: boolean) => (
     <>

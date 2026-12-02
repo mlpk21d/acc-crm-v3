@@ -14,7 +14,7 @@ const checklistLabels:Record<(typeof checklistFields)[number],string>={
  floor_thickness:"Floor Thickness",hardware:"Hardware",door_styles:"Door Styles",finishes:"Finishes"
 };
 export function ProjectForm({project,contacts,statuses,financialPanel,initialRoomsPanel}:{
- project?:Project;contacts:{id:string;label:string;phone:string|null;company:string|null}[];
+ project?:Project;contacts?:{id:string;label:string;phone:string|null;company:string|null}[];
  statuses:{value:string;label:string;color:string|null}[]; financialPanel?:ReactNode; initialRoomsPanel?:ReactNode;
 }) {
  const [state,action,pending]=useActionState(saveProject,{error:null});
@@ -43,7 +43,7 @@ export function ProjectForm({project,contacts,statuses,financialPanel,initialRoo
     {statusField("status","Project Status")}
     {statusField("next_step","Next Step")}
     <label>Sample Signoff Status<select name="sample_signoff_status" defaultValue={project?.sample_signoff_status??""}><option value="">Select...</option><option value="Pending">Pending</option><option value="Approved">Approved</option></select></label>
-    <ProjectContactPicker contacts={contacts} initialId={project?.contact_id??""} initialName={project?.project_contact_name||contacts.find(c=>c.id===project?.contact_id)?.label||""} initialPhone={project?.project_contact_phone||project?.contact_phone||""}/>
+    <ProjectContactPicker contacts={contacts} initialId={project?.contact_id??""} initialName={project?.project_contact_name||contacts?.find(c=>c.id===project?.contact_id)?.label||project?.contact_name||""} initialPhone={project?.project_contact_phone||project?.contact_phone||""}/>
     {field("order_by_date","Order By Date","date")}
     {field("official_start_date","Official Start Date","date")}
     {field("install_date","Install Date","date")}

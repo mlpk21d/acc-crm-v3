@@ -2,21 +2,21 @@
 import { ButtonIcon } from "@/components/button-icon";
 import {useEffect,useRef,useState} from "react";
 type ContactChoice={id:string;label:string;phone:string|null;company:string|null};
-export function ProjectContactPicker({contacts,initialId,initialName,initialPhone}:{contacts:ContactChoice[];initialId:string;initialName:string;initialPhone:string}){
+export function ProjectContactPicker({contacts,initialId,initialName,initialPhone}:{contacts?:ContactChoice[];initialId:string;initialName:string;initialPhone:string}){
  const [id,setId]=useState(initialId);
  const [name,setName]=useState(initialName);
  const [phone,setPhone]=useState(initialPhone);
  const [open,setOpen]=useState(false);
  const [query,setQuery]=useState("");
- const selected=contacts.find(c=>c.id===id);
+ const selected=contacts?.find(c=>c.id===id);
  const inputRef=useRef<HTMLInputElement>(null);
  useEffect(()=>{if(open)inputRef.current?.focus()},[open]);
- const matched=contacts.filter(c=>`${c.label} ${c.company??""}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0,25);
+ const matched=(contacts??[]).filter(c=>`${c.label} ${c.company??""}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0,25);
  return <>
   <div className="crm-project-contact-field"><div className="crm-project-contact-picker">
-   <label>Project Contact<input name="project_contact_name" maxLength={200} placeholder="Name or search..." value={name} onChange={e=>{setName(e.target.value);setId("");setPhone("")}}/></label>
-   <input type="hidden" name="contact_id" value={id}/><input type="hidden" name="project_contact_phone" value={phone}/>
-   <button type="button" className="crm-project-contact-link" onClick={()=>{setQuery("");setOpen(true)}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Link</button>
+   <label>Project Contact<input name="project_contact_name" maxLength={200} placeholder={contacts ? "Name or search..." : "Name"} value={name} onChange={e=>{setName(e.target.value);if(contacts){setId("");setPhone("")}}}/></label>
+   <input type="hidden" name="contact_id" value={contacts ? id : ""}/><input type="hidden" name="project_contact_phone" value={phone}/>
+   {contacts&&<button type="button" className="crm-project-contact-link" onClick={()=>{setQuery("");setOpen(true)}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Link</button>}
   </div>
   {(phone||selected?.phone||selected?.company)&&<div className="crm-project-contact-summary">
    {(phone||selected?.phone)&&<a className="crm-project-contact-phone" href={`tel:${phone||selected?.phone}`}>{phone||selected?.phone}</a>}

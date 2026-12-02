@@ -24,7 +24,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
       </div>
       <div className="contact-actions">
         <Link href="/contacts">Back to contacts</Link>
-        {can(user.role, "contacts:write") && <><Link href={`/contacts/${id}/edit`}>Edit</Link>
+        {can(user, "contacts:write") && <><Link href={`/contacts/${id}/edit`}>Edit</Link>
           <DeleteContactForm id={id} /></>}
       </div>
     </section>

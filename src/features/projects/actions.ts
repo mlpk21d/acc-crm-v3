@@ -25,6 +25,8 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
   const id = typeof rawId === "string" && z.uuid().safeParse(rawId).success ? rawId : null;
   if (rawId && !id) return { error: "Invalid project identifier." };
   const {name,contact_id,status,description} = parsed.data;
+  const canLinkContact = can(user, "contacts:read");
+  if (contact_id && !canLinkContact) return { error: "Contacts access is required to link a CRM contact." };
   const pool = getDbPool();
   const extra=[parsed.data.project_address,parsed.data.project_contact_name,parsed.data.project_contact_phone,parsed.data.project_designer,parsed.data.next_step,parsed.data.sample_signoff_status,parsed.data.order_by_date||null,parsed.data.official_start_date||null,parsed.data.install_date||null,parsed.data.notes];
   const checklist=checklistFields.map(key=>form.get(key)==="on");
@@ -88,9 +90,9 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
       if (!valid.rowCount) {await client.query("ROLLBACK");return {error:"Choose an active contact."};}
     }
     if (id) {
-      const updated = await client.query<{id:string}>(`UPDATE public.projects SET name=$1,contact_id=$2,status=$3,description=$4,
+      const updated = await client.query<{id:string}>(`UPDATE public.projects SET name=$1,contact_id=CASE WHEN $17 THEN $2::uuid ELSE contact_id END,status=$3,description=$4,
         updated_by=$5,updated_at=now(),project_address=$7,project_contact_name=$8,project_contact_phone=$9,project_designer=$10,next_step=$11,sample_signoff_status=$12,order_by_date=$13,official_start_date=$14,install_date=$15,notes=$16 WHERE id=$6 AND deleted_at IS NULL RETURNING id`,
-        [name, contact_id||null,status,description||null,user.id,id,...extra]);
+        [name, contact_id||null,status,description||null,user.id,id,...extra,canLinkContact]);
       if (!updated.rows[0]) {await client.query("ROLLBACK");return {error:"Project not found."};}
       saved = updated.rows[0].id;
     } else {

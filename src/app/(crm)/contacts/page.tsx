@@ -37,7 +37,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
     <section>
       <div className="page-heading">
         <div><h1>Contacts</h1><p>Customer and business contacts</p></div>
-        <div className="crm-heading-actions"><ContactFilters filters={{search,region,type,status,contacted}} options={options} />{can(user.role, "contacts:write") && <Link className="crm-create-contact" href="/contacts/new">Create Contact</Link>}</div>
+        <div className="crm-heading-actions"><ContactFilters filters={{search,region,type,status,contacted}} options={options} />{can(user, "contacts:write") && <Link className="crm-create-contact" href="/contacts/new">Create Contact</Link>}</div>
       </div>
       <div className="content-card contact-list-card">
         <table className="contact-table">
@@ -50,13 +50,13 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
               <td>{contact.region || "—"}</td>
               <td>{contact.location || [contact.city, contact.state_region].filter(Boolean).join(", ") || "—"}</td>
               <td><span className="contact-type-badge">{contact.status || "—"}</span></td>
-              <td>{can(user.role, "contacts:write") ?
+              <td>{can(user, "contacts:write") ?
                 <form action={setContacted}>
                   <input type="hidden" name="id" value={contact.id} />
                   <input type="hidden" name="contacted" value={String(!contact.contacted)} />
                   <button className="contact-toggle" type="submit" aria-label={contact.contacted ? "Mark not contacted" : "Mark contacted"}>{contact.contacted ? "Yes" : "No"}<ButtonIcon kind="check" /></button>
                 </form> : contact.contacted ? "Yes" : "No"}</td>
-              <td><Link href={`/contacts/${contact.id}`}>View</Link>{can(user.role, "contacts:write") && <Link className="contact-edit-link" href={`/contacts/${contact.id}/edit`}>Edit</Link>}</td>
+              <td><Link href={`/contacts/${contact.id}`}>View</Link>{can(user, "contacts:write") && <Link className="contact-edit-link" href={`/contacts/${contact.id}/edit`}>Edit</Link>}</td>
             </tr>)}
           </tbody>
         </table>
