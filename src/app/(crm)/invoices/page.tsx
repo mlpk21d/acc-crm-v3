@@ -19,6 +19,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       <div className="page-heading">
         <div><h1>Invoices</h1><p>{total} total {total === 1 ? "invoice" : "invoices"}</p></div>
         {editable && <div className="invoice-toolbar">
+          {isAdministrator(user.role) && <Link href="/invoices/import" className="invoice-button"><ButtonIcon kind="upload" />Import Invoices</Link>}
           <Link href="/invoices/settings" className="invoice-button"><ButtonIcon kind="settings" />Invoice Settings</Link>
           <Link href="/invoices/new" className="invoice-button primary"><ButtonIcon kind="add" />New Invoice</Link>
         </div>}

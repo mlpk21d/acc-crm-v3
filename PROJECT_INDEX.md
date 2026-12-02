@@ -70,6 +70,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/invoices/new` | `src/app/(crm)/invoices/new/page.tsx` | Create invoice from company defaults |
 | `/invoices/[invoiceId]` | `src/app/(crm)/invoices/[invoiceId]/page.tsx` | Completed invoice and browser print |
 | `/invoices/[invoiceId]/edit` | `src/app/(crm)/invoices/[invoiceId]/edit/page.tsx` | Edit a saved invoice |
+| `/invoices/import` | `src/app/(crm)/invoices/import/page.tsx` | Admin-only legacy invoice CSV import |
 | `/invoices/settings` | `src/app/(crm)/invoices/settings/page.tsx` | Default company details and logo |
 | `/api/invoices/logo/[logoId]` | `src/app/api/invoices/logo/[logoId]/route.ts` | Permission-protected invoice logo |
 | `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style 14px rows with full-width Status colors, functional filters, matching total, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
@@ -136,12 +137,15 @@ and create/edit actions follow the viewer's Contacts and Projects grants.
 | --- | --- |
 | `src/features/invoices/invoice-form.tsx` | Shared create/edit form for invoice parties, items, notes, payment records and payment requests |
 | `src/features/invoices/invoice-document.tsx` | Printable invoice with saved From/Bill-To information and the requested payment amount |
+| `src/features/invoices/import-csv.ts` | Legacy invoice CSV validation and total reconciliation |
+| `src/features/invoices/import-actions.ts` | Admin-only atomic invoice import that skips existing invoice numbers |
 | `src/features/invoices/settings-form.tsx` | Company defaults and logo upload, preview and removal |
 | `src/features/invoices/invoices.css` | Invoice-specific list, form and print styling |
 | `src/features/invoices/model.ts` and `validation.ts` | Exact cent calculations and nonnegative decimal validation with manual-total and percentage rules |
 | `src/features/invoices/actions.ts` and `data.ts` | Permission-checked saves, atomic child rows, revision checks, logo storage, and admin-only soft delete |
 | `src/db/migrations/0033_invoices.sql` | Invoice tables, company defaults, logo snapshots and unique UTC timestamp-plus-sequence numbers |
 | `tests/invoice.test.mjs` | Requested payment, rounding, manual total, dates and validation |
+| `tests/invoice-import.test.mjs` | Legacy invoice field preservation, duplicate checks and total reconciliation |
 
 Apply migration 0033 before opening Invoices. Payment entries, Original Amount
 Due, and Amount Already Paid are recorded and displayed independently of the

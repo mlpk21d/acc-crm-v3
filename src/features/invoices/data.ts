@@ -1,7 +1,10 @@
 import "server-only";
 
+import type { PoolClient } from "pg";
 import { getDbPool } from "@/lib/db";
 import { amountDecimal, emptyParty, invoiceAmounts, type Invoice, type InvoiceBrand, type InvoiceDraft, type InvoiceSettings } from "./model";
+
+import type { InvoiceImportRow } from "./import-csv";
 
 export const invoicePageSize = 15;
 export async function listInvoices(page: number) {
@@ -43,26 +46,69 @@ export async function getInvoiceSettings(): Promise<InvoiceSettings> {
   return { ...settings, company: { ...emptyParty, ...settings.company } };
 }
 
+function invoiceArgs(draft: InvoiceDraft, actorId: string) {
+  const { itemized, total } = invoiceAmounts(draft);
+  return [
+    draft.id, draft.projectName, draft.status, draft.invoiceDate, JSON.stringify(draft.company), JSON.stringify(draft.billTo),
+    draft.logoId, draft.useDefaultLogo, draft.notes, itemized ? null : draft.manualTotal, amountDecimal(total),
+    draft.originalAmountDue || null, draft.requestType, draft.requestType === "percentage" ? draft.percentage : null,
+    draft.alreadyPaid || "0", actorId,
+  ];
+}
+
+function insertInvoice(client: PoolClient, args: ReturnType<typeof invoiceArgs>, source?: InvoiceImportRow) {
+  return client.query(`
+    INSERT INTO public.invoices (id, project_name, status, invoice_date, company, bill_to, logo_id, use_default_logo,
+      notes, manual_total, invoice_total, original_amount_due, request_type, request_percentage,
+      amount_already_paid, created_by, updated_by${source ? ", invoice_number, updated_at" : ""})
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16${source ? ",$17,$18::timestamptz" : ""})
+    ON CONFLICT (${source ? "invoice_number" : "id"}) DO NOTHING
+  `, source ? [...args, source.number, source.updatedDate + "T12:00:00Z"] : args);
+}
+
+async function writeInvoiceEntries(client: PoolClient, draft: InvoiceDraft) {
+  await client.query(`
+    INSERT INTO public.invoice_line_items (invoice_id, sort_order, description, amount)
+    SELECT $1, ordinality - 1, value->>'description', nullif(value->>'amount','')::numeric
+    FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY
+  `, [draft.id, JSON.stringify(draft.items)]);
+  await client.query(`
+    INSERT INTO public.invoice_payments (invoice_id, sort_order, payment_date, amount, note)
+    SELECT $1, ordinality - 1, nullif(value->>'date','')::date, (value->>'amount')::numeric, value->>'note'
+    FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY
+  `, [draft.id, JSON.stringify(draft.payments)]);
+}
+
+export async function persistImportedInvoices(invoices: InvoiceImportRow[], actorId: string) {
+  const client = await getDbPool().connect();
+  try {
+    await client.query("BEGIN");
+    let imported = 0;
+    for (const invoice of [...invoices].sort((a, b) => a.number.localeCompare(b.number))) {
+      const { draft } = invoice;
+      const inserted = await insertInvoice(client, invoiceArgs(draft, actorId), invoice);
+      if (!inserted.rowCount) continue;
+      await writeInvoiceEntries(client, draft);
+      imported++;
+    }
+    await client.query("COMMIT");
+    return { imported, skipped: invoices.length - imported };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function persistInvoice(draft: InvoiceDraft, actorId: string) {
   const client = await getDbPool().connect();
   try {
     await client.query("BEGIN");
-    const { itemized, total } = invoiceAmounts(draft);
-    const args = [
-      draft.id, draft.projectName, draft.status, draft.invoiceDate, JSON.stringify(draft.company), JSON.stringify(draft.billTo),
-      draft.logoId, draft.useDefaultLogo, draft.notes, itemized ? null : draft.manualTotal, amountDecimal(total),
-      draft.originalAmountDue || null, draft.requestType, draft.requestType === "percentage" ? draft.percentage : null,
-      draft.alreadyPaid || "0", actorId,
-    ];
+    const args = invoiceArgs(draft, actorId);
 
     if (draft.revision === 0) {
-      const inserted = await client.query(`
-        INSERT INTO public.invoices (id, project_name, status, invoice_date, company, bill_to, logo_id, use_default_logo,
-          notes, manual_total, invoice_total, original_amount_due, request_type, request_percentage,
-          amount_already_paid, created_by, updated_by)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16)
-        ON CONFLICT (id) DO NOTHING
-      `, args);
+      const inserted = await insertInvoice(client, args);
       if (!inserted.rowCount) {
         const retry = await client.query(
           "SELECT id FROM public.invoices WHERE id = $1 AND created_by = $2 AND deleted_at IS NULL",
@@ -86,16 +132,7 @@ export async function persistInvoice(draft: InvoiceDraft, actorId: string) {
       await client.query("DELETE FROM public.invoice_payments WHERE invoice_id=$1", [draft.id]);
     }
 
-    await client.query(`
-      INSERT INTO public.invoice_line_items (invoice_id, sort_order, description, amount)
-      SELECT $1, ordinality - 1, value->>'description', nullif(value->>'amount','')::numeric
-      FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY
-    `, [draft.id, JSON.stringify(draft.items)]);
-    await client.query(`
-      INSERT INTO public.invoice_payments (invoice_id, sort_order, payment_date, amount, note)
-      SELECT $1, ordinality - 1, nullif(value->>'date','')::date, (value->>'amount')::numeric, value->>'note'
-      FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY
-    `, [draft.id, JSON.stringify(draft.payments)]);
+    await writeInvoiceEntries(client, draft);
     await client.query("COMMIT");
     return "saved";
   } catch (error) {
