@@ -789,6 +789,7 @@ button.contact-list-icon:hover, button.contact-list-icon:focus-visible { backgro
 .contact-comment-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
 .contact-comment-content, .contact-comment-copy { overflow-wrap: anywhere; font-size: 14px; font-weight: 400; }
 .contact-comment-content { min-height: 120px; max-height: 300px; overflow-y: auto; outline: none; padding: 8px 12px; }
+.contact-comment-dialog .contact-comment-content { text-align: left; }
 .contact-comment-content[contenteditable="true"]:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
 .contact-comment-content :is(p, ul, blockquote), .contact-comment-copy :is(p, ul, blockquote) { margin: 4px 0; }
 .contact-comment-content ul, .contact-comment-copy ul { padding-inline-start: 24px; }

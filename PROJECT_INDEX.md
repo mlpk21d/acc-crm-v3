@@ -116,7 +116,7 @@ New profiles default to Authenticated. Contacts and Projects grants enable read 
 | --- | --- |
 | `src/features/contacts/data.ts` | Parameterized PostgreSQL contact queries and pagination |
 | `src/features/contacts/actions.ts` | Permission-checked create/update/soft-delete server actions |
-| `src/features/contacts/contact-comment-modal.tsx` | In-list Comment modal with a permission-checked save |
+| `src/features/contacts/contact-comment-modal.tsx` | In-list Comment modal with a left-aligned editor and permission-checked save |
 | `src/features/contacts/contact-comment-editor.tsx` | Rich-text Comments field shared with the contact editor |
 | `src/features/contacts/comment-html.ts` | Allowed formatting and safe rendering for rich and legacy plain-text comments |
 | `src/features/contacts/validation.ts` | Shared strict Zod contact parsing and UUID checks |
