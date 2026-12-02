@@ -15,7 +15,7 @@ export type JkPriceItem = {
 export type JkCabinetItem = {
  id:string; price_item_id:string|null; item:string;description:string|null;
  hinge_direction:""|"L"|"R";unit_price:string;discounted_price:string;
- quantity:number;custom:boolean;sort_order:number;
+ quantity:number;custom:boolean;sort_order:number;legacy_discount_basis_points:number|null;
 };
 export async function searchJkPriceItems(term:string,series:string):Promise<JkPriceItem[]> {
  await requireJkPricingAdmin();
@@ -44,7 +44,7 @@ export async function getJkRoomConfig(roomId:string) {
    "SELECT assembly_count,locked FROM public.jk_room_configs WHERE room_id=$1",[id]),
   getDbPool().query<JkCabinetItem>(
    `SELECT id,price_item_id,item,description,hinge_direction,unit_price::text,
-     discounted_price::text,quantity,custom,sort_order
+     discounted_price::text,quantity,custom,sort_order,legacy_discount_basis_points
      FROM public.jk_room_cabinet_items WHERE room_id=$1 ORDER BY sort_order,id`,[id])
  ]);
  return {assemblyCount:config.rows[0]?.assembly_count??0,locked:config.rows[0]?.locked??false,items:items.rows};

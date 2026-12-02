@@ -79,6 +79,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, with admin-only deletion |
 | `/projects` | `src/app/(crm)/projects/page.tsx` | Searchable paginated list |
 | `/vendors` | `src/app/(crm)/vendors/page.tsx` | Placeholder page; sidebar entry directly below Projects, available with projects:read |
+| `/projects/import` | `src/app/(crm)/projects/import/page.tsx` | Admin-only project CSV import, including rooms and saved J&K configurations |
 | `/projects/new` | `src/app/(crm)/projects/new/page.tsx` | Create project |
 | `/projects/[id]` | `src/app/(crm)/projects/[id]/page.tsx` | Project detail |
 | `/projects/[id]/edit` | `src/app/(crm)/projects/[id]/edit/page.tsx` | Edit project |
@@ -227,8 +228,12 @@ Outstanding fidelity and functional work (do not mark complete):
 | `src/features/projects/actions.ts` | Server-side permission checked create/update actions |
 | `src/features/projects/validation.ts` | Project input validation |
 | `src/features/projects/project-form.tsx` | Shared provisional create/edit project form |
+| `src/features/projects/import-csv.ts` | Validates one project per CSV record and nested checklist, room, and J&K cabinet data |
+| `src/features/projects/import-actions.ts` | Admin-only upload, validation, and list/dashboard revalidation |
+| `src/features/projects/import-data.ts` | Atomic project and room import, source UUID deduplication, and conservative contact matching |
+| `src/db/migrations/0034_jk_legacy_snapshot_discounts.sql` | Preserves legacy J&K discounts for displaying and re-saving imported cabinet snapshots |
 
-**Important:** Migration 0003 is authored but has not been executed or build-tested here. Review it before `npm run db:migrate`. Room records, J&K workflow, final statuses and legacy field mapping require the canonical specification; do not assume that this is the final project schema.
+Run `npm run db:migrate` to apply migration 0034 before using the project importer or J&K room editor. Re-imports skip existing UUIDs, including soft-deleted projects. The importer preserves project dates, room order, pricing inputs, and J&K snapshots. It links an existing contact only when the name and any supplied phone match a single record. Standard V3 calculations determine the displayed project totals. The export retains the live list totals for reconciliation. Archived and cancelled records are available through the Projects status filter.
 
 ## Server/database
 

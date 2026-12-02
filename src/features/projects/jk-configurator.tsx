@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { loadJkConfigAction, saveJkConfiguration } from "@/features/projects/jk-actions";
 import {JkCatalogSearch} from "@/features/projects/jk-catalog-search";
 
-import type {JkSelection as Selection,JkDraft} from "@/features/projects/jk-model";
+import {jkDiscountedCents,type JkSelection as Selection,type JkDraft} from "@/features/projects/jk-model";
 const money=(cents:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
 export function JkConfigurator({projectId,roomId,onClose,initialConfig,onApply}:{
  projectId:string;roomId?:string;onClose:()=>void;initialConfig?:JkDraft;onApply?:(config:JkDraft)=>void;
@@ -26,7 +26,8 @@ export function JkConfigurator({projectId,roomId,onClose,initialConfig,onApply}:
   loadJkConfigAction(projectId,roomId).then(data=>{
    if(!mounted)return;
    setAssemblyCount(data.assemblyCount);
-   setItems(data.items.map(item=>({price_item_id:item.price_item_id,item:item.item,description:item.description??"",hinge_direction:item.hinge_direction,quantity:item.quantity,custom:item.custom,price:Number(item.unit_price)})));
+   setItems(data.items.map(item=>({price_item_id:item.price_item_id,item:item.item,description:item.description??"",hinge_direction:item.hinge_direction,quantity:item.quantity,custom:item.custom,price:Number(item.unit_price),
+    ...(item.legacy_discount_basis_points!==null?{savedLegacyItemId:item.id,legacyDiscountBasisPoints:item.legacy_discount_basis_points}:{})})));
   }).catch(()=>{if(mounted){setError("Unable to load J&K configuration.");setLoadFailed(true)}}).finally(()=>{if(mounted)setBusy(false)});
   return ()=>{mounted=false};
  },[projectId,roomId,initialConfig]);
@@ -46,8 +47,10 @@ export function JkConfigurator({projectId,roomId,onClose,initialConfig,onApply}:
   return ()=>{element?.removeEventListener("keydown",keyboard);previous?.focus();};
  },[onClose]);
  const update=(index:number,patch:Partial<Selection>)=>setItems(previous=>previous.map((item,i)=>i===index?{...item,...patch}:item));
- const discounted=(price:number)=>Math.round(price*100);
- const subtotal=items.reduce((n,item)=>n+discounted(item.price)*item.quantity,0);
+ const showDiscountedPrice=items.some(item=>item.legacyDiscountBasisPoints!==undefined);
+ const unitCents=(item:Selection)=>jkDiscountedCents(item.price,item.legacyDiscountBasisPoints);
+ const lineCents=(item:Selection)=>unitCents(item)*item.quantity;
+ const subtotal=Math.round(items.reduce((n,item)=>n+lineCents(item),0));
  const total=subtotal+assemblyCount*2000;
  async function save() {
   if(onApply){onApply({items,assemblyCount});return;}
@@ -68,8 +71,8 @@ export function JkConfigurator({projectId,roomId,onClose,initialConfig,onApply}:
     {savedTotal&&<p role="status">Configuration saved. Total: {money(Math.round(Number(savedTotal)*100))}</p>}
     <div className="crm-jk-search"><JkCatalogSearch disabled={busy} onSelect={item=>setItems(old=>[...old,{price_item_id:item.id,item:item.item,description:item.description??"",hinge_direction:"",quantity:1,custom:false,price:Number(item.price)}])}/><button type="button" onClick={()=>setShowCustom(!showCustom)}><ButtonIcon kind="add"/>Custom</button></div>
     {showCustom&&<div className="crm-jk-custom"><input placeholder="Item Name" aria-label="Custom item name" value={customName} maxLength={150} onChange={e=>setCustomName(e.target.value)}/><input placeholder="Description" aria-label="Custom description" maxLength={2000} value={customDescription} onChange={e=>setCustomDescription(e.target.value)}/><input type="number" min="0" step="0.01" placeholder="Price" aria-label="Custom price" value={customPrice} onChange={e=>setCustomPrice(e.target.value)}/><button type="button" onClick={()=>{const price=Number(customPrice);if(!customName.trim()||!customPrice||!Number.isFinite(price)||price<0)return;setItems(old=>[...old,{price_item_id:null,item:customName.trim(),description:customDescription.trim(),hinge_direction:"",quantity:1,custom:true,price}]);setCustomName("");setCustomDescription("");setCustomPrice("");setShowCustom(false)}}>Add Item<ButtonIcon kind="edit" /></button></div>}
-    <div className="crm-rooms-scroll crm-jk-items-scroll" role="region" aria-label="Cabinet items" tabIndex={0}><table className="contact-table"><thead><tr><th>#</th><th>Item</th><th>Hinge</th><th>Description</th><th>Unit Price</th><th>Qty</th><th>Line Total</th><th>Actions</th></tr></thead><tbody>
-    {items.map((item,index)=><tr key={index}><td>{index+1}</td><td>{item.item}</td><td><select aria-label={item.item+" hinge"} value={item.hinge_direction} onChange={e=>update(index,{hinge_direction:e.target.value as ""|"L"|"R"})}><option value="">—</option><option value="L">L</option><option value="R">R</option></select></td><td>{item.description}</td><td>{money(Math.round(item.price*100))}</td><td><input aria-label={item.item+" quantity"} type="number" min="1" max="10000" value={item.quantity} onChange={e=>update(index,{quantity:Math.max(1,Math.min(10000,Number(e.target.value)||1))})}/></td><td>{money(discounted(item.price)*item.quantity)}</td><td><button type="button" disabled={index===0} onClick={()=>setItems(old=>{const copy=[...old];[copy[index-1],copy[index]]=[copy[index],copy[index-1]];return copy})} aria-label={"Move "+item.item+" up"}><ButtonIcon kind="up" /></button><button type="button" disabled={index===items.length-1} onClick={()=>setItems(old=>{const copy=[...old];[copy[index],copy[index+1]]=[copy[index+1],copy[index]];return copy})} aria-label={"Move "+item.item+" down"}><ButtonIcon kind="down" /></button><button type="button" aria-label={"Remove "+item.item} onClick={()=>setItems(old=>old.filter((_,i)=>i!==index))}><ButtonIcon kind="delete" /></button></td></tr>)}
+    <div className="crm-rooms-scroll crm-jk-items-scroll" role="region" aria-label="Cabinet items" tabIndex={0}><table className="contact-table"><thead><tr><th>#</th><th>Item</th><th>Hinge</th><th>Description</th><th>Unit Price</th>{showDiscountedPrice&&<th>Discounted Price</th>}<th>Qty</th><th>Line Total</th><th>Actions</th></tr></thead><tbody>
+    {items.map((item,index)=><tr key={index}><td>{index+1}</td><td>{item.item}</td><td><select aria-label={item.item+" hinge"} value={item.hinge_direction} onChange={e=>update(index,{hinge_direction:e.target.value as ""|"L"|"R"})}><option value="">—</option><option value="L">L</option><option value="R">R</option></select></td><td>{item.description}</td><td>{money(Math.round(item.price*100))}</td>{showDiscountedPrice&&<td>{money(Math.round(unitCents(item)))}</td>}<td><input aria-label={item.item+" quantity"} type="number" min="1" max="10000" value={item.quantity} onChange={e=>update(index,{quantity:Math.max(1,Math.min(10000,Number(e.target.value)||1))})}/></td><td>{money(Math.round(lineCents(item)))}</td><td><button type="button" disabled={index===0} onClick={()=>setItems(old=>{const copy=[...old];[copy[index-1],copy[index]]=[copy[index],copy[index-1]];return copy})} aria-label={"Move "+item.item+" up"}><ButtonIcon kind="up" /></button><button type="button" disabled={index===items.length-1} onClick={()=>setItems(old=>{const copy=[...old];[copy[index],copy[index+1]]=[copy[index+1],copy[index]];return copy})} aria-label={"Move "+item.item+" down"}><ButtonIcon kind="down" /></button><button type="button" aria-label={"Remove "+item.item} onClick={()=>setItems(old=>old.filter((_,i)=>i!==index))}><ButtonIcon kind="delete" /></button></td></tr>)}
     </tbody></table></div>
    </div>
    <div className="crm-jk-footer">

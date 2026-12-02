@@ -98,6 +98,7 @@ export function ProjectList({initial,initialFilters,hiddenColumns,admin,editable
    </div>
    <div className="project-list-tools">
     <button ref={filterButton} type="button" className="project-list-button" onClick={()=>{setDraft({status:filters.status,featured:filters.featured});setOpen(true);}}><ButtonIcon kind="filter"/>Filters{(filters.status||filters.featured)&&<span className="crm-filter-count">{Number(!!filters.status)+Number(filters.featured)}</span>}</button>
+    {admin&&editable&&<Link className="project-list-button" href="/projects/import"><ButtonIcon kind="upload"/>Import Projects</Link>}
     {editable&&<Link className="project-list-button primary" href="/projects/new"><ButtonIcon kind="add"/>New Project</Link>}
    </div>
   </div>
