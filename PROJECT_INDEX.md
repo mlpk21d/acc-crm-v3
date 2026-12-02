@@ -134,13 +134,16 @@ and create/edit actions follow the viewer's Contacts and Projects grants.
 | `src/features/settings/contact-importer.tsx` | Live-style file picker and drop zone, explicit import, and result feedback |
 | `src/features/contacts/import-csv.ts` | Validates the 13-column ACC export and rejects duplicate IDs |
 | `src/features/contacts/import-actions.ts` | Checks permissions, validates the original upload, and commits or rolls back the whole file |
-| `src/features/contacts/import-data.ts` | Inserts new contacts with source IDs, updates matching active contacts, and sanitizes comments |
+| `src/features/contacts/import-data.ts` | Upserts contacts and creates missing Type, Status, and Region options in the same transaction |
 | `src/lib/csv-records.ts` | Quoted CSV parser shared by the Contacts and J&K importers |
 | `tests/contact-import.test.mjs` | Export-format, malformed-file, invalid-row, and duplicate-ID cases |
+| `tests/integration/contact-import-db.test.mjs` | Dropdown creation, existing option reuse, and repeat import |
 
 Contacts import uses the existing schema and preserves person names and other
 fields outside the CSV on updates. Blank IDs receive new UUIDs. An ID that
-belongs to a deleted contact rejects the whole file.
+belongs to a deleted contact rejects the whole file. Dropdowns reuse existing
+values or labels case-insensitively and keep existing colors, order, and
+activation states. New options are appended to their category.
 
 ## Contacts feature index
 

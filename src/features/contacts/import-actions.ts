@@ -53,6 +53,7 @@ export async function importContacts(form: FormData): Promise<{ error: string | 
   }
 
   revalidatePath("/");
+  revalidatePath("/settings");
   revalidatePath("/contacts", "layout");
   return { error: null, count: rows.length };
 }

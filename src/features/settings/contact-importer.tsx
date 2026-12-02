@@ -61,7 +61,7 @@ export function ContactImporter() {
       <div className="crm-jk-required-headers">
         <p>Required CSV headers:</p>
         <code>{contactCsvHeaders.join(", ")}</code>
-        <p>Matching IDs update existing contacts. Blank or new IDs create contacts.</p>
+        <p>Matching IDs update existing contacts. Blank or new IDs create contacts. Missing Types, Statuses, and Regions are added to Dropdown Options.</p>
       </div>
       <input ref={input} type="file" accept=".csv,text/csv" className="crm-jk-file-input" disabled={pending}
         onChange={(event) => {
