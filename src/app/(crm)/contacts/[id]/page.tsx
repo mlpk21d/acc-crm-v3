@@ -21,6 +21,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
         <p>Mobile: {contact.mobile_phone || "—"}</p>
         <p>Address: {[contact.address_line_1, contact.address_line_2, contact.city, contact.state_region, contact.postal_code].filter(Boolean).join(", ") || "—"}</p>
         <p>Notes: {contact.notes || "—"}</p>
+        {contact.comment && <p id="contact-comment" className="contact-detail-comment">Comments: {contact.comment}</p>}
       </div>
       <div className="contact-actions">
         <Link href="/contacts">Back to contacts</Link>

@@ -22,6 +22,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
     getContactFilterOptions(),
   ]);
   const { rows, hasNext } = result;
+  const canEdit = can(user, "contacts:write");
   const paginationUrl = (next: number) => {
     const qs = new URLSearchParams();
     if (search) qs.set("q", search);
@@ -37,11 +38,11 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
     <section>
       <div className="page-heading">
         <div><h1>Contacts</h1><p>Customer and business contacts</p></div>
-        <div className="crm-heading-actions"><ContactFilters filters={{search,region,type,status,contacted}} options={options} />{can(user, "contacts:write") && <Link className="crm-create-contact" href="/contacts/new">Create Contact</Link>}</div>
+        <div className="crm-heading-actions"><ContactFilters filters={{search,region,type,status,contacted}} options={options} />{canEdit && <Link className="crm-create-contact" href="/contacts/new"><ButtonIcon kind="add" />New Contact</Link>}</div>
       </div>
       <div className="content-card contact-list-card">
         <table className="contact-table">
-          <thead><tr><th>Company</th><th>Contact</th><th>Phone</th><th>Region</th><th>Location</th><th>Status</th><th>Contacted</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Company</th><th>Contact</th><th>Phone</th><th>Region</th><th>Location</th><th>Status</th><th className="contact-list-control">Contacted</th><th className="contact-list-control">Comment</th><th className="contact-list-control">Actions</th></tr></thead>
           <tbody>
             {rows.map(contact => <tr key={contact.id}>
               <td><strong>{contact.company_name || "—"}</strong></td>
@@ -50,13 +51,34 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
               <td>{contact.region || "—"}</td>
               <td>{contact.location || [contact.city, contact.state_region].filter(Boolean).join(", ") || "—"}</td>
               <td><span className="contact-type-badge">{contact.status || "—"}</span></td>
-              <td>{can(user, "contacts:write") ?
-                <form action={setContacted}>
-                  <input type="hidden" name="id" value={contact.id} />
-                  <input type="hidden" name="contacted" value={String(!contact.contacted)} />
-                  <button className="contact-toggle" type="submit" aria-label={contact.contacted ? "Mark not contacted" : "Mark contacted"}>{contact.contacted ? "Yes" : "No"}<ButtonIcon kind="check" /></button>
-                </form> : contact.contacted ? "Yes" : "No"}</td>
-              <td><Link href={`/contacts/${contact.id}`}>View</Link>{can(user, "contacts:write") && <Link className="contact-edit-link" href={`/contacts/${contact.id}/edit`}>Edit</Link>}</td>
+              <td className="contact-list-control">
+                {canEdit ? (
+                  <form action={setContacted}>
+                    <input type="hidden" name="id" value={contact.id} />
+                    <input type="hidden" name="contacted" value={String(!contact.contacted)} />
+                    <button className="contact-toggle" type="submit" role="switch" aria-label="Contacted" aria-checked={contact.contacted} title={contact.contacted ? "Mark as not contacted" : "Mark as contacted"}>
+                      <span aria-hidden="true" />
+                    </button>
+                  </form>
+                ) : (
+                  <button className="contact-toggle" type="button" role="switch" aria-label="Contacted" aria-checked={contact.contacted} disabled>
+                    <span aria-hidden="true" />
+                  </button>
+                )}
+              </td>
+              <td className="contact-list-control">
+                {contact.comment ? (
+                  <Link className="contact-list-icon" href={`/contacts/${contact.id}#contact-comment`} aria-label="View comment" title="View comment"><ButtonIcon kind="comment" /></Link>
+                ) : canEdit ? (
+                  <Link className="contact-list-icon contact-list-icon--muted" href={`/contacts/${contact.id}/edit#contact-comment`} aria-label="Add comment" title="Add comment"><ButtonIcon kind="comment" /></Link>
+                ) : "—"}
+              </td>
+              <td className="contact-list-control">
+                <div className="contact-list-row-actions">
+                  <Link className="contact-list-icon" href={`/contacts/${contact.id}`} aria-label="View contact" title="View"><ButtonIcon kind="eye" /></Link>
+                  {canEdit && <Link className="contact-list-icon" href={`/contacts/${contact.id}/edit`} aria-label="Edit contact" title="Edit"><ButtonIcon kind="edit" /></Link>}
+                </div>
+              </td>
             </tr>)}
           </tbody>
         </table>

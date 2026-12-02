@@ -78,7 +78,7 @@ export function ContactForm({ contact, options }: { contact?: Contact; options: 
             <textarea name="notes" rows={8} maxLength={10000} key={value("notes")} defaultValue={value("notes")} />
           </label>
           <label>Comments
-            <textarea name="comment" rows={5} maxLength={10000} key={value("comment")} defaultValue={value("comment")} />
+            <textarea id="contact-comment" name="comment" rows={5} maxLength={10000} key={value("comment")} defaultValue={value("comment")} />
           </label>
           <div className="contact-actions">
             <button type="submit" disabled={pending}>{pending ? "Saving…" : contact ? "Save Changes" : "Create Contact"}<ButtonIcon kind="save" /></button>

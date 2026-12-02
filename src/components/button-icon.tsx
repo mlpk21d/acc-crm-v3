@@ -1,6 +1,6 @@
 import type { SVGProps, ReactNode } from "react";
 
-export type ButtonIconKind="download"|"upload"|"cabinet"|"arrow-left"|"layers"|"star"|"eye"|"reset"|"sort"|"add"|"save"|"edit"|"delete"|"close"|"search"|"filter"|"up"|"down"|"check"|"login"|"logout"|"settings"|"link"|"back"|"menu"|"copy"|"clock"|"inbox"|"user-add"|"shield"|"eye-off"|"default";
+export type ButtonIconKind="download"|"upload"|"cabinet"|"arrow-left"|"layers"|"star"|"eye"|"reset"|"sort"|"add"|"save"|"edit"|"delete"|"close"|"search"|"filter"|"up"|"down"|"check"|"login"|"logout"|"settings"|"link"|"back"|"menu"|"comment"|"copy"|"clock"|"inbox"|"user-add"|"shield"|"eye-off"|"default";
 const paths:Record<ButtonIconKind,ReactNode>={
  download:<path d="M12 3v13m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>,
  upload:<><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></>,
@@ -27,6 +27,7 @@ const paths:Record<ButtonIconKind,ReactNode>={
  link:<><path d="M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></>,
  back:<path d="m15 18-6-6 6-6"/>,
  menu:<path d="M4 6h16M4 12h16M4 18h16"/>,
+ comment:<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,
  copy:<><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></>,
  clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
  inbox:<path d="M4 12l3-6h10l3 6v6H4v-6Zm0 0h5l1 2h4l1-2h5"/>,

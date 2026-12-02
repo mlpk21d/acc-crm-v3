@@ -16,7 +16,7 @@ export function ContactFilters({filters, options}: {filters:Filters;options:Opti
     return () => document.removeEventListener("keydown", handleEscape);
   }, [open]);
   return <>
-    <button type="button" className="crm-filters-button" onClick={() => setOpen(true)}>Filters{count > 0 ? <span className="crm-filter-count">{count}</span> : null}<ButtonIcon kind="filter" /></button>
+    <button type="button" className="crm-filters-button" onClick={() => setOpen(true)}><ButtonIcon kind="filter" />Filters{count > 0 ? <span className="crm-filter-count">{count}</span> : null}</button>
     {open && <div className="crm-filter-overlay">
       <button className="crm-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setOpen(false)} ><ButtonIcon kind="close" /></button>
       <aside role="dialog" aria-modal="true" aria-labelledby="contact-filter-heading" className="crm-filter-drawer">
