@@ -693,29 +693,39 @@ a { color: inherit; text-decoration: none; }
 
 /* User Management uses the legacy Users table and row controls. */
 .users-table-card { padding: 0; overflow-x: auto; }
-.users-table { min-width: 820px; font-size: 14px; }
+.users-table { min-width: 700px; font-size: 14px; }
 .users-table th { font-weight: 500; border-bottom-color: var(--border); }
 .users-table td { height: 62px; }
 .users-identity { display: flex; align-items: center; gap: 8px; }
 .users-identity small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .users-avatar { background: #e5e7eb; }
-.users-role-select { display: block; width: 100%; min-width: 132px; min-height: 38px; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: var(--surface); color: var(--text); font-size: inherit; }
-.users-role-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #1f2937; color: #fff; font-size: 12px; }
 .users-created { white-space: nowrap; color: var(--muted); }
 .users-permissions { display: flex; align-items: center; gap: 12px; }
-.users-permission, .users-delete, .users-dismiss { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
-.users-permission > svg, .users-delete > svg, .users-dismiss > svg { margin-inline-start: 0 !important; }
+.users-permission, .users-edit, .users-delete, .users-dismiss { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.users-permission > svg, .users-edit > svg, .users-delete > svg, .users-dismiss > svg { margin-inline-start: 0 !important; }
 .users-permission { padding: 4px 9px; font-size: 12px; font-weight: 500; color: #6b7280; }
 .users-permission > svg { width: 12px; height: 12px; }
 .users-permission[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: #fff; }
 .users-permission:hover:not(:disabled) { border-color: #9ca3af; }
 .users-permission:disabled, .users-delete:disabled { cursor: default; }
 .users-table .users-actions { text-align: right; }
-.users-delete { padding: 6px; color: #dc2626; }
+.users-row-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.users-edit, .users-delete { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+.users-edit:hover { background: #f3f4f6; }
+.users-delete { color: #dc2626; }
 .users-delete:hover:not(:disabled) { background: #fef2f2; border-color: #fecaca; }
 .users-feedback { position: fixed; z-index: 10; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 4px 12px #11182715; font-size: 14px; }
 .users-feedback[role="alert"] { color: #b91c1c; }
 .users-dismiss { padding: 4px; color: var(--muted); }
+
+.users-access-form { max-width: 560px; gap: 16px; }
+.users-access-help { margin: 0; color: var(--muted); font-size: 14px; }
+.users-access-permissions { margin: 0; padding: 0; border: 0; min-width: 0; }
+.users-access-permissions legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+.users-access-permissions .users-access-help { margin-bottom: 8px; }
+.users-access-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.users-save, .users-save:hover { background: var(--text); color: white; border-color: var(--text); }
+.users-save:disabled { opacity: .6; cursor: wait; }
 
 /* Signup Links follows the Settings reference, including the inactive history. */
 .signup-links { display: grid; gap: 24px; }

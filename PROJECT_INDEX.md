@@ -79,7 +79,8 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/settings` | `src/app/(crm)/settings/page.tsx` | Five legacy dropdown categories and the Settings tab bar |
 | `/settings/invitations` | `src/app/(crm)/settings/invitations/page.tsx` | Administrator-only Signup Links tab |
 | `/sign-up` | `src/app/sign-up/page.tsx` | Public invitation-only account creation |
-| `/users` | `src/app/(crm)/users/page.tsx` | Admin-only User Management, matching the legacy table and row actions |
+| `/users` | `src/app/(crm)/users/page.tsx` | Admin-only user list with profile links and Edit/Delete actions |
+| `/users/[id]/edit` | `src/app/(crm)/users/[id]/edit/page.tsx` | Admin-only role and permission editor |
 
 Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden/page.tsx` (access denied). Route groups do not change public URLs.
 
@@ -101,7 +102,8 @@ Apply migration 0028 before opening Signup Links. Set `APP_URL` to the V3 site o
 
 | Path | Purpose |
 | --- | --- |
-| `src/features/users/user-management-table.tsx` | Legacy-style account table, role selectors, permission toggles, and confirmed deletion |
+| `src/features/users/user-management-table.tsx` | Five-column user table with clickable names and confirmed deletion |
+| `src/features/users/user-access-form.tsx` | Dedicated role and module-permission form with a single save |
 | `src/features/users/actions.ts` | Validated administrator-only account mutations |
 | `src/features/users/data.ts` | Newest-first account list and transactional role changes, permission updates, and soft deletion with session revocation |
 | `src/db/migrations/0027_user_management.sql` | Adds Authenticated role, optional usernames, nullable module overrides, and listing index |

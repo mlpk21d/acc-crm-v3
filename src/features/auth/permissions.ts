@@ -1,6 +1,10 @@
 export const managedRoles = ["authenticated", "admin"] as const;
 export type ManagedRole = (typeof managedRoles)[number];
-export type CrmRole = ManagedRole | "manager" | "staff";
+export const crmRoles = [...managedRoles, "manager", "staff"] as const;
+export type CrmRole = (typeof crmRoles)[number];
+export const crmRoleLabels: Record<CrmRole, string> = {
+  admin: "Admin", authenticated: "Authenticated", manager: "Manager", staff: "Staff",
+};
 
 export const managedModules = ["contacts", "projects"] as const;
 export type ManagedModule = (typeof managedModules)[number];

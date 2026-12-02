@@ -1,30 +1,40 @@
 import type { Pool } from "pg";
 
-import type { CrmRole, ManagedModule, ManagedRole } from "@/features/auth/permissions";
+import type { CrmRole, ManagedModule } from "@/features/auth/permissions";
 
-export type ManagedUser = {
+export type ManagedUserSummary = {
   id: string;
   display_name: string;
   username: string | null;
   email: string;
   role: CrmRole;
   created_at: Date;
+};
+
+export type ManagedUser = ManagedUserSummary & {
   perm_contacts: boolean | null;
   perm_projects: boolean | null;
 };
 
 export type UserChange =
-  | { action: "role"; role: ManagedRole }
-  | { action: "permission"; module: ManagedModule; enabled: boolean }
+  | { action: "access"; role: CrmRole; permissions: Record<ManagedModule, boolean> }
   | { action: "delete" };
 
-export async function listManagedUsers(pool: Pool): Promise<ManagedUser[]> {
-  const { rows } = await pool.query<ManagedUser>(`
-    SELECT id, display_name, username, email, role, created_at, perm_contacts, perm_projects
+export async function listManagedUsers(pool: Pool): Promise<ManagedUserSummary[]> {
+  const { rows } = await pool.query<ManagedUserSummary>(`
+    SELECT id, display_name, username, email, role, created_at
     FROM public.crm_users WHERE deleted_at IS NULL
     ORDER BY created_at DESC, id DESC
   `);
   return rows;
+}
+
+export async function getManagedUser(pool: Pool, id: string): Promise<ManagedUser | null> {
+  const { rows } = await pool.query<ManagedUser>(`
+    SELECT id, display_name, username, email, role, created_at, perm_contacts, perm_projects
+    FROM public.crm_users WHERE id = $1 AND deleted_at IS NULL
+  `, [id]);
+  return rows[0] ?? null;
 }
 
 export async function updateManagedUser(pool: Pool, actorId: string, userId: string, change: UserChange) {
@@ -57,24 +67,20 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
     }
 
     switch (change.action) {
-      case "role":
-        // Carry forward the displayed module settings across a role change.
-        if (change.role !== target.role) {
-          await client.query(`
-            UPDATE public.crm_users
-            SET role = $2, updated_at = now(),
-                perm_contacts = COALESCE(perm_contacts, role <> 'authenticated'),
-                perm_projects = COALESCE(perm_projects, role <> 'authenticated')
-            WHERE id = $1
-          `, [userId, change.role]);
+      case "access": {
+        if ((change.role === "staff" || change.role === "manager") && change.role !== target.role) {
+          await client.query("ROLLBACK");
+          return "invalid_role";
         }
-        break;
-      case "permission": {
-        const column = change.module === "contacts" ? "perm_contacts" : "perm_projects";
-        await client.query(
-          `UPDATE public.crm_users SET ${column} = $2, updated_at = now() WHERE id = $1`,
-          [userId, change.enabled],
-        );
+        // Keep inherited permissions when a same-role save leaves the checkbox unchanged.
+        await client.query(`
+          UPDATE public.crm_users SET role = $2, updated_at = now(),
+            perm_contacts = CASE WHEN role = $2 AND $3 = COALESCE(perm_contacts, role <> 'authenticated')
+              THEN perm_contacts ELSE $3 END,
+            perm_projects = CASE WHEN role = $2 AND $4 = COALESCE(perm_projects, role <> 'authenticated')
+              THEN perm_projects ELSE $4 END
+          WHERE id = $1
+        `, [userId, change.role, change.permissions.contacts, change.permissions.projects]);
         break;
       }
       case "delete":

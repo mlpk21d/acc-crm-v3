@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { ButtonIcon } from "@/components/button-icon";
-import { managedModules, modulePermissionEnabled } from "@/features/auth/permissions";
+import { crmRoleLabels } from "@/features/auth/permissions";
 import { changeManagedUser } from "./actions";
-import type { ManagedUser, UserChange } from "./data";
+import type { ManagedUserSummary } from "./data";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -14,8 +15,6 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
 });
 
-const moduleLabels = { contacts: "Contacts", projects: "Projects" };
-const successMessages = { role: "Role updated", permission: "Permissions updated", delete: "User deleted" };
 type Feedback = { message: string; error: boolean };
 
 function UserAvatar({ admin }: { admin: boolean }) {
@@ -31,23 +30,23 @@ function UserAvatar({ admin }: { admin: boolean }) {
 }
 
 function UserRow({ user, ownAccount, onFeedback }: {
-  user: ManagedUser;
+  user: ManagedUserSummary;
   ownAccount: boolean;
   onFeedback: (feedback: Feedback | null) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const admin = user.role === "admin";
   const username = user.username?.trim() || user.email.split("@")[0];
-  const access = { role: user.role, moduleAccess: { contacts: user.perm_contacts, projects: user.perm_projects } };
+  const editHref = `/users/${user.id}/edit`;
 
-  function update(change: UserChange) {
+  function deleteUser() {
     onFeedback(null);
     startTransition(async () => {
       try {
-        const { error } = await changeManagedUser(user.id, change);
-        onFeedback({ message: error ?? successMessages[change.action], error: Boolean(error) });
+        const { error } = await changeManagedUser(user.id, { action: "delete" });
+        onFeedback({ message: error ?? "User deleted", error: Boolean(error) });
       } catch {
-        onFeedback({ message: "Unable to update this user. Try again.", error: true });
+        onFeedback({ message: "Unable to delete this user. Try again.", error: true });
       }
     });
   }
@@ -55,73 +54,39 @@ function UserRow({ user, ownAccount, onFeedback }: {
   return (
     <tr aria-busy={pending}>
       <td>
-        <div className="users-identity">
+        <Link className="users-identity" href={editHref}>
           <UserAvatar admin={admin} />
           <div><div>{user.display_name}</div>{username && <small>@{username}</small>}</div>
-        </div>
+        </Link>
       </td>
       <td>{user.email}</td>
-      <td>
-        {ownAccount
-          ? <span className="users-role-badge">admin</span>
-          : (
-            <select
-              aria-label={`Role for ${user.display_name}`}
-              className="users-role-select"
-              disabled={pending}
-              value={admin ? "admin" : "authenticated"}
-              onChange={(event) => update({ action: "role", role: event.currentTarget.value === "admin" ? "admin" : "authenticated" })}
-            >
-              <option value="authenticated">Authenticated</option>
-              <option value="admin">Admin</option>
-            </select>
-          )}
-      </td>
+      <td>{crmRoleLabels[user.role]}</td>
       <td className="users-created">{dateFormat.format(user.created_at)}</td>
-      <td>
-        <div className="users-permissions">
-          {managedModules.map((module) => {
-            const enabled = modulePermissionEnabled(access, module);
-            return (
-              <button
-                key={module}
-                type="button"
-                className="users-permission"
-                aria-label={`${moduleLabels[module]} permission for ${user.display_name}`}
-                aria-pressed={enabled}
-                disabled={ownAccount || pending}
-                onClick={() => update({ action: "permission", module, enabled: !enabled })}
-              >
-                <ButtonIcon kind={enabled ? "check" : "close"} />
-                {moduleLabels[module]}
-              </button>
-            );
-          })}
-        </div>
-      </td>
       <td className="users-actions">
-        {!ownAccount && (
-          <button
-            type="button"
-            className="users-delete"
-            title="Delete user"
-            aria-label={`Delete user ${user.display_name}`}
-            disabled={pending}
-            onClick={() => {
-              if (window.confirm(`Delete ${user.display_name}? They will lose access to the CRM.`)) {
-                update({ action: "delete" });
-              }
-            }}
-          >
-            <ButtonIcon kind="delete" />
-          </button>
-        )}
+        <div className="users-row-actions">
+          <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
+            <ButtonIcon kind="edit" />Edit
+          </Link>
+          {!ownAccount && (
+            <button
+              type="button"
+              className="users-delete"
+              aria-label={`Delete user ${user.display_name}`}
+              disabled={pending}
+              onClick={() => {
+                if (window.confirm(`Delete ${user.display_name}? They will lose access to the CRM.`)) deleteUser();
+              }}
+            >
+              <ButtonIcon kind="delete" />Delete
+            </button>
+          )}
+        </div>
       </td>
     </tr>
   );
 }
 
-export function UserManagementTable({ users, currentUserId }: { users: ManagedUser[]; currentUserId: string }) {
+export function UserManagementTable({ users, currentUserId }: { users: ManagedUserSummary[]; currentUserId: string }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   return (
@@ -134,7 +99,6 @@ export function UserManagementTable({ users, currentUserId }: { users: ManagedUs
               <th scope="col">Email</th>
               <th scope="col">Role</th>
               <th scope="col">Created</th>
-              <th scope="col">Permissions</th>
               <th scope="col" className="users-actions">Actions</th>
             </tr>
           </thead>
@@ -142,7 +106,7 @@ export function UserManagementTable({ users, currentUserId }: { users: ManagedUs
             {users.map((user) => (
               <UserRow key={user.id} user={user} ownAccount={user.id === currentUserId} onFeedback={setFeedback} />
             ))}
-            {!users.length && <tr><td colSpan={6}>No users found.</td></tr>}
+            {!users.length && <tr><td colSpan={5}>No users found.</td></tr>}
           </tbody>
         </table>
       </div>
