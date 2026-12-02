@@ -9,7 +9,7 @@ export const contactFields = [
 
 export const contactCommentSchema = z.string().trim().max(10000);
 
-export const contactSchema = z.object({
+const contactFieldSchema = z.object({
   contact_type: z.enum(["person", "business"]),
   first_name: z.string().trim().max(150),
   last_name: z.string().trim().max(150),
@@ -31,10 +31,32 @@ export const contactSchema = z.object({
   website: z.union([z.url().refine((value) => value.startsWith("https://") || value.startsWith("http://")), z.literal("")]),
   status: z.string().trim().max(100),
   comment: contactCommentSchema,
-}).refine((value) => Boolean(value.first_name || value.last_name || value.company_name), {
-  message: "A first name, last name, or company is required.",
-  path: ["first_name"],
 });
+
+const hasContactName = (value: { first_name: string; last_name: string; company_name: string }) =>
+  Boolean(value.first_name || value.last_name || value.company_name);
+const nameError = { message: "A first name, last name, or company is required.", path: ["first_name"] };
+
+export const contactSchema = contactFieldSchema.refine(hasContactName, nameError);
+
+const contactEditFieldSchema = contactFieldSchema.pick({
+  company_name: true, location: true, region: true, type: true, status: true,
+  first_name: true, last_name: true, phone: true, phone_2: true, email: true,
+  website: true, comment: true,
+});
+export const contactEditFields = Object.keys(contactEditFieldSchema.shape) as (keyof typeof contactEditFieldSchema.shape)[];
+const contactEditSchema = contactEditFieldSchema.extend({
+  contacted: z.enum(["true", "false"]).transform((value) => value === "true"),
+  last_contacted_date: z.union([z.iso.datetime(), z.literal("")]),
+}).refine(hasContactName, nameError);
+
+export function parseContactEditForm(formData: FormData) {
+  return contactEditSchema.safeParse({
+    ...Object.fromEntries(contactEditFields.map((field) => [field, formData.get(field)])),
+    contacted: formData.get("contacted"),
+    last_contacted_date: formData.get("last_contacted_date") ?? "",
+  });
+}
 
 export function parseContactForm(formData: FormData) {
   const values = Object.fromEntries(

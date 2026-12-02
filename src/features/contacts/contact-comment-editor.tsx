@@ -11,10 +11,11 @@ const tools = [
   { label: "Quote", icon: "quote", command: "formatBlock", value: "blockquote" },
 ] as const;
 
-export function ContactCommentEditor({ initialHtml, id, readOnly = false }: {
+export function ContactCommentEditor({ initialHtml, id, readOnly = false, placeholder = "Enter comment..." }: {
   initialHtml: string;
   id?: string;
   readOnly?: boolean;
+  placeholder?: string;
 }) {
   const editor = useRef<HTMLDivElement>(null);
   const [html, setHtml] = useState(initialHtml);
@@ -61,7 +62,7 @@ export function ContactCommentEditor({ initialHtml, id, readOnly = false }: {
         tabIndex={0}
         contentEditable={!readOnly}
         suppressContentEditableWarning
-        data-placeholder="Enter comment..."
+        data-placeholder={placeholder}
         dangerouslySetInnerHTML={markup}
         onInput={(event) => setHtml(event.currentTarget.innerHTML)}
         onPaste={(event) => {

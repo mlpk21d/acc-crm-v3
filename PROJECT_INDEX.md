@@ -70,7 +70,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style list, parameterized search/filter controls, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
 | `/contacts/new` | `src/app/(crm)/contacts/new/page.tsx` | Create contact (write permission) |
 | `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail + soft-delete |
-| `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Update contact |
+| `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, including Comments and contacted details |
 | `/projects` | `src/app/(crm)/projects/page.tsx` | Searchable paginated list |
 | `/vendors` | `src/app/(crm)/vendors/page.tsx` | Placeholder page; sidebar entry directly below Projects, available with projects:read |
 | `/projects/new` | `src/app/(crm)/projects/new/page.tsx` | Create project |

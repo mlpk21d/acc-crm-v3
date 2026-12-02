@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/features/auth/session";
 import { getDbPool } from "@/lib/db";
 
-import { contactCommentSchema, contactFields as fields, parseContactForm, parseContactId } from "@/features/contacts/validation";
+import { contactCommentSchema, contactEditFields, contactFields as fields, parseContactEditForm, parseContactForm, parseContactId } from "@/features/contacts/validation";
 
 import { sanitizeContactComment } from "@/features/contacts/comment-html";
 
@@ -18,49 +18,57 @@ export type ContactFormState = {
 export async function saveContact(_previous: ContactFormState, formData: FormData): Promise<ContactFormState> {
 
   const user = await requirePermission("contacts:write");
-  const result = parseContactForm(formData);
-  if (!result.success) {
-    return {
-      error: result.error.issues.map((issue) => issue.message).join("; "),
-      fields: Object.fromEntries(fields.map((field) => [field, String(formData.get(field) ?? "")])),
-    };
-  }
-  const values = { ...result.data, comment: sanitizeContactComment(result.data.comment) };
   const idInput = formData.get("id");
-  const validId = parseContactId(idInput);
-  const id = validId.success ? String(idInput) : null;
-  if (idInput && !id) return { error: "Invalid contact identifier.", fields: {} };
-  const nullable = fields.map((field) =>
-    field === "contact_type" || field === "country_code" ? values[field] : values[field] || null
+  const id = parseContactId(idInput);
+  if (idInput && !id.success) return { error: "Invalid contact identifier.", fields: {} };
+
+  const columns = id.success ? contactEditFields : fields;
+  const formValues = () => Object.fromEntries(
+    [...columns, "contacted", "last_contacted_date"].map((field) => [field, String(formData.get(field) ?? "")]),
   );
   let savedId: string;
-  const columns = [...fields];
-  const quoted = columns.map((field) => '"' + field + '"');
   try {
-    if (id) {
-      const assignments = quoted.map((column, index) => column + "=$" + (index + 1)).join(", ");
+    if (id.success) {
+      const parsed = parseContactEditForm(formData);
+      if (!parsed.success) return { error: parsed.error.issues.map((issue) => issue.message).join(". "), fields: formValues() };
+      const { contacted, last_contacted_date: lastContacted, ...values } = parsed.data;
+      const assignments = contactEditFields.map((field, index) => `"${field}"=$${index + 1}`).join(", ");
+      const count = contactEditFields.length;
       const result = await getDbPool().query<{ id: string }>(
-        "UPDATE public.contacts SET " + assignments +
-        ", updated_by=$" + (columns.length + 1) + ", updated_at=now()" +
-        " WHERE id=$" + (columns.length + 2) + " AND deleted_at IS NULL RETURNING id",
-        [...nullable, user.id, id],
+        `UPDATE public.contacts SET ${assignments},
+           contacted=$${count + 1},
+           last_contacted_date=CASE WHEN $${count + 1} THEN COALESCE($${count + 2}::timestamptz, now()) ELSE NULL END,
+           updated_by=$${count + 3}, updated_at=now()
+         WHERE id=$${count + 4} AND deleted_at IS NULL RETURNING id`,
+        [
+          ...contactEditFields.map((field) => (field === "comment" ? sanitizeContactComment(values.comment) : values[field]) || null),
+          contacted, lastContacted || null, user.id, id.data,
+        ],
       );
-      if (!result.rows[0]) throw new Error("Contact not found.");
+      if (!result.rows[0]) return { error: "Contact not found.", fields: formValues() };
       savedId = result.rows[0].id;
     } else {
-      const valuesSql = columns.map((_, index) => "$" + (index + 1)).join(", ");
+      const parsed = parseContactForm(formData);
+      if (!parsed.success) return { error: parsed.error.issues.map((issue) => issue.message).join(". "), fields: formValues() };
+      const values = { ...parsed.data, comment: sanitizeContactComment(parsed.data.comment) };
+      const nullable = fields.map((field) =>
+        field === "contact_type" || field === "country_code" ? values[field] : values[field] || null,
+      );
+      const quoted = fields.map((field) => `"${field}"`);
+      const valuesSql = fields.map((_, index) => `$${index + 1}`).join(", ");
       const result = await getDbPool().query<{ id: string }>(
-        "INSERT INTO public.contacts (" + quoted.join(", ") + ", created_by, updated_by)" +
-        " VALUES (" + valuesSql + ", $" + (columns.length + 1) + ", $" + (columns.length + 2) + ") RETURNING id",
+        `INSERT INTO public.contacts (${quoted.join(", ")}, created_by, updated_by)
+         VALUES (${valuesSql}, $${fields.length + 1}, $${fields.length + 2}) RETURNING id`,
         [...nullable, user.id, user.id],
       );
       savedId = result.rows[0].id;
     }
   } catch (error) {
     console.error("Failed to save contact:", error);
-    return { error: "Unable to save contact. Please try again.", fields: Object.fromEntries(fields.map((field) => [field, values[field]])) };
+    return { error: "Unable to save contact. Please try again.", fields: formValues() };
   }
   revalidatePath("/contacts");
+  revalidatePath("/contacts/" + savedId);
   redirect("/contacts/" + savedId);
 }
 

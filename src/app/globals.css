@@ -795,3 +795,21 @@ button.contact-list-icon:hover, button.contact-list-icon:focus-visible { backgro
 .contact-comment-content ul, .contact-comment-copy ul { padding-inline-start: 24px; }
 .contact-comment-content blockquote, .contact-comment-copy blockquote { border-inline-start: 2px solid #d1d5db; padding-inline-start: 12px; color: var(--muted); }
 .contact-comment-content a, .contact-comment-copy a { color: #2563eb; text-decoration: underline; }
+
+/* Match the live Contact edit page's panels and action layout. */
+.contact-edit-heading { margin-bottom: 24px; }
+.contact-edit-back { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; margin-bottom: 8px; border-radius: 8px; color: #374151; font-size: 14px; }
+.contact-edit-back:hover { background: #f3f4f6; }
+.contact-edit-back svg, .contact-form--edit .contact-actions svg { margin-inline-start: 0 !important; }
+.contact-edit-contacted { display: grid; gap: 16px; padding-top: 8px; border-top: 1px solid #f3f4f6; }
+.contact-edit-switch { display: flex; align-items: center; gap: 12px; }
+.contact-edit-switch label { cursor: pointer; }
+.contact-form--edit .contact-actions { gap: 12px; padding-top: 8px; }
+.contact-form--edit .contact-actions :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }
+@media (max-width: 1023px) {
+  .contact-form--edit .crm-form-panels { grid-template-columns: 1fr; }
+}
+@media (min-width: 1024px) {
+  .contact-form--edit .crm-form-panels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .contact-form--edit .crm-form-panel--notes { position: sticky; }
+}
