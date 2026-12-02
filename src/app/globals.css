@@ -707,3 +707,60 @@ a { color: inherit; text-decoration: none; }
 .users-feedback { position: fixed; z-index: 10; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 4px 12px #11182715; font-size: 14px; }
 .users-feedback[role="alert"] { color: #b91c1c; }
 .users-dismiss { padding: 4px; color: var(--muted); }
+
+/* Signup Links follows the Settings reference, including the inactive history. */
+.signup-links { display: grid; gap: 24px; }
+.signup-links-toolbar, .signup-link-card { display: flex; align-items: center; gap: 12px; }
+.signup-links-toolbar { justify-content: space-between; flex-wrap: wrap; }
+.signup-links-toolbar p, .signup-links-empty p { margin: 0; color: var(--muted); font-size: 14px; }
+.signup-link-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 12px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.signup-link-button:hover, .signup-link-button:focus-visible { background: #f3f4f6; }
+.signup-link-button:disabled { opacity: .55; cursor: default; }
+.signup-link-button.primary { background: var(--text); color: #fff; border-color: var(--text); padding-inline: 16px; }
+.signup-link-button.primary:hover { background: #374151; }
+.signup-link-button.danger { background: #b91c1c; color: white; border-color: #b91c1c; }
+.signup-link-button.danger:hover { background: #991b1b; }
+.signup-link-button.danger-outline { color: #dc2626; padding: 6px; }
+.signup-link-button svg, .signup-link-icon svg, .signup-links-empty svg, .signup-account-page header svg, .signup-link-created svg { margin-inline-start: 0 !important; }
+.signup-link-group { display: grid; gap: 8px; }
+.signup-link-group h2 { font-size: 14px; margin: 0 0 4px; }
+.signup-links-empty { min-height: 310px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.signup-links-empty span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #f3f4f6; color: #9ca3af; }
+.signup-links-empty span svg { width: 32px; height: 32px; }
+.signup-links-empty h3 { font-size: 16px; margin: 0; }
+.signup-link-card { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.signup-link-card.inactive { background: var(--background); opacity: .8; }
+.signup-link-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 8px; background: #e5e7eb; color: var(--muted); }
+.signup-link-icon.active { background: #ecfdf5; color: #059669; }
+.signup-link-icon svg { width: 20px; height: 20px; }
+.signup-link-details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.signup-link-details p { font-size: 14px; font-weight: 500; margin: 0 0 2px; }
+.signup-link-details small { font-size: 12px; color: var(--muted); }
+.signup-link-dialog { width: min(448px, calc(100vw - 32px)); border: 1px solid var(--border); border-radius: 12px; padding: 24px; color: var(--text); box-shadow: 0 18px 48px #11182738; }
+.signup-link-dialog::backdrop { background: #11182780; backdrop-filter: blur(2px); }
+.signup-link-dialog h2 { font-size: 18px; margin: 0 0 16px; }
+.signup-link-dialog p, .signup-links-notice { font-size: 14px; color: var(--muted); margin: 0; }
+.signup-link-dialog label, .signup-account-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.signup-link-dialog label + label { margin-top: 16px; }
+.signup-link-dialog input, .signup-link-copy-row input, .signup-account-form input { width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; color: var(--text); background: var(--surface); font: inherit; font-weight: 400; }
+.signup-link-dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+.signup-link-dialog [role="alert"], .signup-account-form [role="alert"] { color: #b91c1c; font-size: 14px; }
+.signup-link-dialog [role="alert"] { margin-top: 12px; }
+.signup-link-created { display: flex; align-items: flex-start; gap: 12px; padding: 20px; border: 1px solid #a7f3d0; border-radius: 12px; color: #065f46; background: #ecfdf5; font-size: 14px; }
+.signup-link-created > div { flex: 1; min-width: 0; }
+.signup-link-created p { margin: 4px 0 12px; font-size: 12px; }
+.signup-link-copy-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.signup-account-page { max-width: 480px; margin: max(24px, 7vh) auto; padding-inline: 16px; }
+.signup-account-page header { text-align: center; margin-bottom: 24px; }
+.signup-account-page header span { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px; color: white; background: var(--text); }
+.signup-account-page header span svg { width: 28px; height: 28px; }
+.signup-account-page h1 { font-size: 24px; margin: 0; }
+.signup-account-page header p { font-size: 14px; margin: 4px 0 0; color: var(--muted); }
+.signup-account-form { display: grid; gap: 16px; }
+.signup-account-names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.signup-account-password { position: relative; }
+.signup-account-password input { padding-right: 46px; }
+.signup-account-password .signup-link-button { position: absolute; right: 4px; bottom: 4px; padding: 6px; }
+.signup-account-back { display: block; text-align: center; margin-top: 16px; color: var(--muted); font-size: 14px; }
+.signup-account-back:hover { text-decoration: underline; }
+.crm-settings-primary-tabs { flex-wrap: wrap; }
