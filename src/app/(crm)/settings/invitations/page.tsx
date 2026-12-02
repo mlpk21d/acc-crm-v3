@@ -5,7 +5,7 @@ import { SettingsFrame } from "@/features/settings/settings-frame";
 import { getDbPool } from "@/lib/db";
 
 export default async function InvitationsPage() {
-  await requireAdmin();
+  await requireAdmin("settings:manage");
   return (
     <SettingsFrame active="signup" showSignup>
       <SignupLinks invitations={await listInvitations(getDbPool())} />

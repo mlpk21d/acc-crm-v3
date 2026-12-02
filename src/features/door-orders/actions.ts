@@ -15,7 +15,7 @@ export async function saveDoorOrder(input:unknown,id?:string,revision?:number){
 }
 
 export async function deleteDoorOrder(id: string) {
-  await requireAdmin();
+  await requireAdmin("door_orders:write");
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { error: "Invalid door order identifier." };
   await getDbPool().query("DELETE FROM public.door_orders WHERE id=$1", [parsed.data]);

@@ -49,16 +49,21 @@ export function UserAccessForm({ user, ownAccount }: { user: ManagedUser; ownAcc
       </label>
       <fieldset className="users-access-permissions" disabled={ownAccount || pending}>
         <legend>Permissions</legend>
-        {role === "admin" && <p className="users-access-help">Admins have full access. These settings apply if the role changes.</p>}
+        {role === "admin" && <p className="users-access-help">Admins always have access to User Management. Other permissions control section access.</p>}
         {role === "authenticated" && <p className="users-access-help">Settings and Roles are unavailable for Authenticated users.</p>}
         <div className="users-permissions">
-          {managedModules.map((module) => (
-            <button className="users-permission" key={module} type="button" disabled={!canAssignModule(role, module)}
-              aria-pressed={canAssignModule(role, module) && permissions[module]}
-              onClick={() => setPermissions((current) => ({ ...current, [module]: !current[module] }))}>
-              <ButtonIcon kind={permissions[module] ? "check" : "close"} />{managedModuleLabels[module]}
-            </button>
-          ))}
+          {managedModules.map((module) => {
+            const assignable = canAssignModule(role, module);
+            const enabled = assignable ? permissions[module] : role === "admin";
+
+            return (
+              <button className="users-permission" key={module} type="button" disabled={!assignable}
+                aria-pressed={enabled}
+                onClick={() => setPermissions((current) => ({ ...current, [module]: !current[module] }))}>
+                <ButtonIcon kind={enabled ? "check" : "close"} />{managedModuleLabels[module]}
+              </button>
+            );
+          })}
         </div>
       </fieldset>
       {error && <p className="contact-form-error" role="alert">{error}</p>}

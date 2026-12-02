@@ -44,22 +44,31 @@ const permissions: Record<Exclude<CrmRole, "admin">, ReadonlySet<CrmPermission>>
 };
 
 export function canAssignModule(role: CrmRole, module: ManagedModule): boolean {
+  if (role === "admin" && module === "roles") return false;
   return role !== "authenticated" || (module !== "roles" && module !== "settings");
+}
+
+function moduleOverride(access: CrmAccess, module: ManagedModule): boolean | null | undefined {
+  if (!canAssignModule(access.role, module)) return access.role === "admin";
+  return access.moduleAccess[module];
 }
 
 export function can(access: CrmAccess | CrmRole, permission: CrmPermission): boolean {
   const role = typeof access === "string" ? access : access.role;
-  if (role === "admin") return true;
 
   if (typeof access !== "string") {
+    if (permission === "projects:financials") return role === "admin" && can(access, "projects:read");
+
     const permissionModule = managedModules.find((key) => (modulePermissions[key] as readonly CrmPermission[]).includes(permission));
-    if (permissionModule && !canAssignModule(role, permissionModule)) return false;
-    const override = permissionModule && access.moduleAccess[permissionModule];
-    if (typeof override === "boolean") return override;
+    if (permissionModule) {
+      const override = moduleOverride(access, permissionModule);
+      if (typeof override === "boolean") return override;
+    }
   }
-  return permissions[role].has(permission);
+
+  return role === "admin" || permissions[role].has(permission);
 }
 
 export function modulePermissionEnabled(access: CrmAccess, module: ManagedModule): boolean {
-  return canAssignModule(access.role, module) && (access.moduleAccess[module] ?? can(access.role, modulePermissions[module][0]));
+  return can(access, modulePermissions[module][0]);
 }

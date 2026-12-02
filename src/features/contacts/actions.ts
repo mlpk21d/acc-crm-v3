@@ -73,7 +73,7 @@ export async function saveContact(_previous: ContactFormState, formData: FormDat
 }
 
 export async function deleteContact(id: string) {
-  const user = await requireAdmin();
+  const user = await requireAdmin("contacts:write");
   const parsed = parseContactId(id);
   if (!parsed.success) return { error: "Invalid contact identifier." };
   await getDbPool().query(

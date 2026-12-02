@@ -80,8 +80,12 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
         const access = { role: target.role, moduleAccess: previous };
         const overrides = { ...previous };
         for (const permissionModule of managedModules) {
-          const enabled = canAssignModule(change.role, permissionModule) && change.permissions[permissionModule];
-          if (change.role !== target.role || enabled !== modulePermissionEnabled(access, permissionModule) || (!canAssignModule(change.role, permissionModule) && overrides[permissionModule])) {
+          if (!canAssignModule(change.role, permissionModule)) {
+            delete overrides[permissionModule];
+            continue;
+          }
+          const enabled = change.permissions[permissionModule];
+          if (change.role !== target.role || enabled !== modulePermissionEnabled(access, permissionModule)) {
             overrides[permissionModule] = enabled;
           }
         }

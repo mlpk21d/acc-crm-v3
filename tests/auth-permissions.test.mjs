@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { can } from "../src/features/auth/permissions.ts";
+import { can, canAssignModule, modulePermissionEnabled } from "../src/features/auth/permissions.ts";
 
 test("administrators receive all configured permissions", () => {
   for (const permission of [
@@ -34,13 +34,14 @@ test("authenticated module grants enable only the selected module and never admi
   assert.equal(can({ role: "authenticated", moduleAccess: { contacts: null, projects: null } }, "contacts:read"), false);
 });
 
-test("explicit overrides revoke legacy access and admins retain access to both modules", () => {
+test("explicit overrides revoke access while unset modules retain role defaults", () => {
   const moduleAccess = { contacts: false, projects: null };
   assert.equal(can({ role: "manager", moduleAccess }, "contacts:read"), false);
   assert.equal(can({ role: "manager", moduleAccess }, "contacts:write"), false);
   assert.equal(can({ role: "manager", moduleAccess }, "projects:write"), true);
   assert.equal(can({ role: "staff", moduleAccess }, "projects:write"), false);
-  assert.equal(can({ role: "admin", moduleAccess }, "contacts:write"), true);
+  assert.equal(can({ role: "admin", moduleAccess }, "contacts:write"), false);
+  assert.equal(can({ role: "admin", moduleAccess }, "projects:write"), true);
 });
 
 test("the new modules are independent and Authenticated cannot access Roles or Settings", () => {
@@ -60,4 +61,25 @@ test("the new modules are independent and Authenticated cannot access Roles or S
   assert.equal(can(manager, "settings:manage"), true);
   assert.equal(can(manager, "users:manage"), false);
   assert.equal(can(manager, "projects:financials"), false);
+});
+
+test("invoice access and its editor toggle agree for every role", () => {
+  for (const role of ["admin", "authenticated", "manager", "staff"]) {
+    for (const enabled of [false, true]) {
+      const access = { role, moduleAccess: { invoices: enabled } };
+      assert.equal(modulePermissionEnabled(access, "invoices"), enabled);
+      assert.equal(can(access, "invoices:read"), enabled);
+      assert.equal(can(access, "invoices:write"), enabled);
+    }
+  }
+});
+
+test("an admin can lose module access while retaining User Management", () => {
+  const access = { role: "admin", moduleAccess: { roles: false, settings: false, projects: false } };
+  assert.equal(canAssignModule("admin", "roles"), false);
+  assert.equal(modulePermissionEnabled(access, "roles"), true);
+  assert.equal(can(access, "roles:read"), true);
+  assert.equal(can(access, "users:manage"), true);
+  assert.equal(can(access, "settings:manage"), false);
+  assert.equal(can(access, "projects:financials"), false);
 });

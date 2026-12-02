@@ -158,7 +158,7 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
 }
 
 export async function deleteProject(id: string) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("projects:write");
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { error: "Invalid project identifier." };
   const client = await getDbPool().connect();

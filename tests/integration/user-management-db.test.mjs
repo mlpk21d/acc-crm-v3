@@ -4,7 +4,8 @@ import test from "node:test";
 
 import { Pool } from "pg";
 
-import { updateManagedUser } from "../../src/features/users/data.ts";
+import { can, modulePermissionEnabled } from "../../src/features/auth/permissions.ts";
+import { getManagedUser, updateManagedUser } from "../../src/features/users/data.ts";
 
 test("user management persists grants, protects admin access, and revokes a deleted user's sessions", async () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for database integration tests.");
@@ -58,6 +59,18 @@ test("user management persists grants, protects admin access, and revokes a dele
       [member],
     );
     assert.deepEqual(updated.rows[0], { role: "admin", perm_contacts: false, perm_projects: true });
+
+    for (const role of ["admin", "authenticated"]) {
+      const grants = { ...permissions, invoices: true };
+      assert.equal(await updateManagedUser(pool, admin, member, { action: "access", role, permissions: grants }), "updated");
+      grants.invoices = false;
+      assert.equal(await updateManagedUser(pool, admin, member, { action: "access", role, permissions: grants }), "updated");
+
+      const saved = await getManagedUser(pool, member);
+      assert.equal(saved.module_permissions.invoices, false);
+      assert.equal(can({ role: saved.role, moduleAccess: saved.module_permissions }, "invoices:read"), false);
+      assert.equal(modulePermissionEnabled({ role: saved.role, moduleAccess: saved.module_permissions }, "invoices"), false);
+    }
 
     assert.equal(await updateManagedUser(pool, admin, member, deleteUser), "updated");
     const deleted = await pool.query("SELECT is_active, deleted_at FROM public.crm_users WHERE id = $1", [member]);

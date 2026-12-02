@@ -60,7 +60,7 @@ export async function saveProposal(_state:{error:string|null},form:FormData):Pro
 }
 
 export async function deleteProposal(id: string) {
-  await requireAdmin();
+  await requireAdmin("proposals:write");
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { error: "Invalid proposal identifier." };
   await getDbPool().query("DELETE FROM public.proposals WHERE id=$1", [parsed.data]);
