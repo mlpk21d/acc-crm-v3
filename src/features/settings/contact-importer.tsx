@@ -12,12 +12,14 @@ export function ContactImporter() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [count, setCount] = useState(0);
+  const [websiteWarning, setWebsiteWarning] = useState<Awaited<ReturnType<typeof importContacts>>["websiteWarning"]>();
   const [pending, startTransition] = useTransition();
 
   function choose(files: FileList) {
     setFile(null);
     setError("");
     setCount(0);
+    setWebsiteWarning(undefined);
     if (files.length !== 1) {
       setError("Choose one CSV file.");
       return;
@@ -49,6 +51,7 @@ export function ContactImporter() {
           return;
         }
         setCount(result.count);
+        setWebsiteWarning(result.websiteWarning);
         setFile(null);
       } catch {
         setError("Unable to import contacts. Please try again.");
@@ -81,9 +84,15 @@ export function ContactImporter() {
       </button>
       {error && <p className="crm-jk-import-error" role="alert">{error}</p>}
       {count > 0 && (
-        <p className="crm-jk-import-success" role="status">
+        <div className="crm-jk-import-success" role="status">
           Imported {count.toLocaleString("en-US")} {count === 1 ? "contact" : "contacts"} successfully.
-        </p>
+          {websiteWarning && (
+            <div>
+              Skipped {websiteWarning.count} invalid {websiteWarning.count === 1 ? "website" : "websites"} on CSV {websiteWarning.lines.length === 1 ? "line" : "lines"} {websiteWarning.lines.join(", ")}
+              {websiteWarning.count > websiteWarning.lines.length ? ", and more" : ""}. Existing websites were kept.
+            </div>
+          )}
+        </div>
       )}
       {file && (
         <div className="crm-contact-import-selection">

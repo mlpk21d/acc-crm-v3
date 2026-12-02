@@ -9,7 +9,11 @@ import { getDbPool } from "@/lib/db";
 import { contactCsvMaxBytes, parseContactCsv } from "./import-csv";
 import { importContactRows } from "./import-data";
 
-export async function importContacts(form: FormData): Promise<{ error: string | null; count: number }> {
+type WebsiteWarning = { count: number; lines: number[] };
+
+export async function importContacts(form: FormData): Promise<{
+  error: string | null; count: number; websiteWarning?: WebsiteWarning;
+}> {
   const user = await requireAdmin("settings:manage");
   if (!can(user, "contacts:write")) redirect("/forbidden");
 
@@ -55,5 +59,12 @@ export async function importContacts(form: FormData): Promise<{ error: string | 
   revalidatePath("/");
   revalidatePath("/settings");
   revalidatePath("/contacts", "layout");
-  return { error: null, count: rows.length };
+  const skippedWebsites = rows.filter((row) => row.website === null);
+  return {
+    error: null,
+    count: rows.length,
+    ...(skippedWebsites.length > 0 && {
+      websiteWarning: { count: skippedWebsites.length, lines: skippedWebsites.slice(0, 10).map(({ line }) => line) },
+    }),
+  };
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { csvRecords } from "../../lib/csv-records.ts";
-import { contactSchema } from "./validation.ts";
+import { contactSchema, contactWebsiteSchema } from "./validation.ts";
 
 const columns = {
   id: "ID",
@@ -23,7 +23,7 @@ type CsvFields = Record<keyof typeof columns, string>;
 export const contactCsvHeaders = Object.values(columns);
 export const contactCsvMaxBytes = 5 * 1024 * 1024;
 
-export type ContactImportRow = Omit<CsvFields, "contacted"> & { line: number; contacted: boolean };
+export type ContactImportRow = Omit<CsvFields, "contacted" | "website"> & { line: number; contacted: boolean; website: string | null };
 
 const idSchema = z.uuid();
 const dateSchema = z.iso.datetime({ offset: true });
@@ -52,7 +52,10 @@ export function parseContactCsv(text: string): ContactImportRow[] {
     }
 
     if (!row.company_name) fail("Company Name is required.");
-    const contact = contactSchema.safeParse({ ...row, contact_type: "business", first_name: "", last_name: "" });
+    const candidate = row.website.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase());
+    // A malformed web address is optional legacy data. Other URL schemes still fail validation.
+    const website = /^https?:\/\//.test(candidate) && !contactWebsiteSchema.safeParse(candidate).success ? null : candidate;
+    const contact = contactSchema.safeParse({ ...row, website: website ?? "", contact_type: "business", first_name: "", last_name: "" });
     if (!contact.success) {
       const field = contact.error.issues[0].path[0] as keyof typeof columns;
       fail(`Check the value in ${columns[field]}.`);
@@ -63,6 +66,6 @@ export function parseContactCsv(text: string): ContactImportRow[] {
     if (row.last_contacted_date && !dateSchema.safeParse(row.last_contacted_date).success) {
       fail("Last Contacted Date must be an ISO timestamp with a time zone or blank.");
     }
-    return { ...row, line, contacted: contacted === "yes" || contacted === "true" };
+    return { ...row, website, line, contacted: contacted === "yes" || contacted === "true" };
   });
 }

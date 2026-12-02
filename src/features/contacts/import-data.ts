@@ -88,12 +88,14 @@ export async function importContactRows(client: PoolClient, actorId: string, row
     ON CONFLICT (id) DO UPDATE SET
       company_name = excluded.company_name, region = excluded.region, location = excluded.location,
       type = excluded.type, phone = excluded.phone, phone_2 = excluded.phone_2,
-      email = excluded.email, website = excluded.website, status = excluded.status,
+      email = excluded.email,
+      website = CASE WHEN existing.id = ANY($3::uuid[]) THEN existing.website ELSE excluded.website END,
+      status = excluded.status,
       contacted = excluded.contacted, last_contacted_date = excluded.last_contacted_date,
       comment = excluded.comment, updated_by = excluded.updated_by, updated_at = now()
     WHERE existing.deleted_at IS NULL
     RETURNING id
-  `, [JSON.stringify(input), actorId]);
+  `, [JSON.stringify(input), actorId, input.filter((row) => row.website === null).map(({ id }) => id)]);
 
   if (rowCount !== input.length) {
     const savedIds = new Set(written.map(({ id }) => id));

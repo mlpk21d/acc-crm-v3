@@ -36,3 +36,14 @@ test("rejects malformed, duplicate, and invalid records with the source line", (
   assert.throws(() => parseContactCsv(header + "\n" + row({ "Company Name": "Example", Contacted: "Maybe" })), /line 2: Contacted/);
   assert.throws(() => parseContactCsv(header + "\n" + row({ "Company Name": "Example", Contacted: "Yes", Website: "javascript:placeholder" })), /line 2: Check the value in Website/);
 });
+
+test("imports contacts with malformed web addresses while keeping blank websites distinct", () => {
+  const input = { "Company Name": "Example", Contacted: "Yes" };
+  const parsed = parseContactCsv([
+    header,
+    row({ ...input, Website: "https://invalid example.com/locations/" }),
+    row(input),
+    row({ ...input, Website: "HTTPS://example.com/locations/" }),
+  ].join("\n"));
+  assert.deepEqual(parsed.map(({ website }) => website), [null, "", "https://example.com/locations/"]);
+});

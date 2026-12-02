@@ -7,6 +7,8 @@ export const contactFields = [
 
 export const contactCommentSchema = z.string().trim().max(10000);
 
+export const contactWebsiteSchema = z.union([z.url().refine((value) => value.startsWith("https://") || value.startsWith("http://")), z.literal("")]);
+
 const contactFieldSchema = z.object({
   contact_type: z.enum(["person", "business"]),
   first_name: z.string().trim().max(150),
@@ -18,7 +20,7 @@ const contactFieldSchema = z.object({
   type: z.string().trim().max(100),
   location: z.string().trim().max(200),
   phone_2: z.string().trim().max(50),
-  website: z.union([z.url().refine((value) => value.startsWith("https://") || value.startsWith("http://")), z.literal("")]),
+  website: contactWebsiteSchema,
   status: z.string().trim().max(100),
   comment: contactCommentSchema,
 });
