@@ -32,7 +32,7 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
   const checklist=checklistFields.map(key=>form.get(key)==="on");
   const financeKeys=["install_cost","misc_cost","drawing_cost","freight","doors_pulls","margin_type","custom_margin_percent"];
   const hasFinance=financeKeys.some(k=>form.has(k));
-  if(hasFinance&&!can(user.role,"settings:manage"))return {error:"Administrator access required for financial data."};
+  if(hasFinance&&!can(user,"projects:financials"))return {error:"Administrator access required for financial data."};
   const money=z.coerce.number().finite().min(0).max(99999999)
     .refine(v=>Math.abs(v*100-Math.round(v*100))<0.000001);
   const financeSchema=z.object({
@@ -65,7 +65,7 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
       if(!parsedRooms.success)return {error:"Invalid room details."};
       initialRooms=parsedRooms.data;
     }catch{return {error:"Invalid rooms payload."};}
-    if(!can(user.role,"settings:manage")&&initialRooms.some(r=>r.room_cost!==0||r.manufacturer_discount!==0||r.section_financials.length>0))
+    if(!can(user,"projects:financials")&&initialRooms.some(r=>r.room_cost!==0||r.manufacturer_discount!==0||r.section_financials.length>0))
       return {error:"Room financial fields require administrator access."};
   }
   let saved: string;
@@ -128,7 +128,7 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
           [saved,r.room_name,r.door_style||null,r.drawer_style||null,r.species||null,
             r.finish||null,r.construction||null,r.manufacturer||null,i+1,JSON.stringify(r.cabinetry_sections)]);
         const roomId=created.rows[0].id;
-        if(can(user.role,"settings:manage")){
+        if(can(user,"projects:financials")){
           await client.query(`INSERT INTO public.project_room_financials(room_id,room_cost,manufacturer_discount)
             VALUES($1,$2,$3)`,[roomId,r.room_cost,r.manufacturer_discount]);
           await saveSectionFinancials(client,roomId,r.section_financials);

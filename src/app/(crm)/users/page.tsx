@@ -4,7 +4,7 @@ import { UserManagementTable } from "@/features/users/user-management-table";
 import { getDbPool } from "@/lib/db";
 
 export default async function UsersPage() {
-  const admin = await requirePermission("users:manage");
+  const user = await requirePermission("roles:read");
   const users = await listManagedUsers(getDbPool());
 
   return (
@@ -15,7 +15,7 @@ export default async function UsersPage() {
           <p>Manage user accounts and roles</p>
         </div>
       </div>
-      <UserManagementTable users={users} currentUserId={admin.id} />
+      <UserManagementTable users={users} currentUserId={user.id} canManage={user.role === "admin"} />
     </section>
   );
 }

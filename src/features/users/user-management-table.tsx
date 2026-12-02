@@ -29,9 +29,10 @@ function UserAvatar({ admin }: { admin: boolean }) {
   );
 }
 
-function UserRow({ user, ownAccount, onFeedback }: {
+function UserRow({ user, ownAccount, canManage, onFeedback }: {
   user: ManagedUserSummary;
   ownAccount: boolean;
+  canManage: boolean;
   onFeedback: (feedback: Feedback | null) => void;
 }) {
   const [pending, startTransition] = useTransition();
@@ -51,23 +52,22 @@ function UserRow({ user, ownAccount, onFeedback }: {
     });
   }
 
+  const identity = <><UserAvatar admin={admin} /><div><div>{user.display_name}</div>{username && <small>@{username}</small>}</div></>;
+
   return (
     <tr aria-busy={pending}>
       <td>
-        <Link className="users-identity" href={editHref}>
-          <UserAvatar admin={admin} />
-          <div><div>{user.display_name}</div>{username && <small>@{username}</small>}</div>
-        </Link>
+        {canManage ? <Link className="users-identity" href={editHref}>{identity}</Link> : <div className="users-identity">{identity}</div>}
       </td>
       <td>{user.email}</td>
       <td>{crmRoleLabels[user.role]}</td>
       <td className="users-created">{dateFormat.format(user.created_at)}</td>
       <td className="users-actions">
         <div className="users-row-actions">
-          <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
+          {canManage && <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
             <ButtonIcon kind="edit" />Edit
-          </Link>
-          {!ownAccount && (
+          </Link>}
+          {canManage && !ownAccount && (
             <button
               type="button"
               className="users-delete"
@@ -86,7 +86,7 @@ function UserRow({ user, ownAccount, onFeedback }: {
   );
 }
 
-export function UserManagementTable({ users, currentUserId }: { users: ManagedUserSummary[]; currentUserId: string }) {
+export function UserManagementTable({ users, currentUserId, canManage }: { users: ManagedUserSummary[]; currentUserId: string; canManage: boolean }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   return (
@@ -104,7 +104,7 @@ export function UserManagementTable({ users, currentUserId }: { users: ManagedUs
           </thead>
           <tbody>
             {users.map((user) => (
-              <UserRow key={user.id} user={user} ownAccount={user.id === currentUserId} onFeedback={setFeedback} />
+              <UserRow key={user.id} user={user} ownAccount={user.id === currentUserId} canManage={canManage} onFeedback={setFeedback} />
             ))}
             {!users.length && <tr><td colSpan={5}>No users found.</td></tr>}
           </tbody>

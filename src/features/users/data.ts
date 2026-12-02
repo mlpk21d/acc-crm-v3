@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 
-import type { CrmRole, ManagedModule } from "@/features/auth/permissions";
+import { canAssignModule, managedModules, modulePermissionEnabled, type CrmAccess, type CrmRole, type ManagedModule } from "../auth/permissions.ts";
 
 export type ManagedUserSummary = {
   id: string;
@@ -14,6 +14,7 @@ export type ManagedUserSummary = {
 export type ManagedUser = ManagedUserSummary & {
   perm_contacts: boolean | null;
   perm_projects: boolean | null;
+  module_permissions: CrmAccess["moduleAccess"];
 };
 
 export type UserChange =
@@ -31,7 +32,7 @@ export async function listManagedUsers(pool: Pool): Promise<ManagedUserSummary[]
 
 export async function getManagedUser(pool: Pool, id: string): Promise<ManagedUser | null> {
   const { rows } = await pool.query<ManagedUser>(`
-    SELECT id, display_name, username, email, role, created_at, perm_contacts, perm_projects
+    SELECT id, display_name, username, email, role, created_at, perm_contacts, perm_projects, module_permissions
     FROM public.crm_users WHERE id = $1 AND deleted_at IS NULL
   `, [id]);
   return rows[0] ?? null;
@@ -49,8 +50,11 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
       role: CrmRole;
       is_active: boolean;
       auth_user_id: string | null;
+      perm_contacts: boolean | null;
+      perm_projects: boolean | null;
+      module_permissions: CrmAccess["moduleAccess"];
     }>(`
-      SELECT id, role, is_active, auth_user_id
+      SELECT id, role, is_active, auth_user_id, perm_contacts, perm_projects, module_permissions
       FROM public.crm_users
       WHERE id IN ($1, $2) AND deleted_at IS NULL
       ORDER BY id FOR UPDATE
@@ -72,15 +76,21 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
           await client.query("ROLLBACK");
           return "invalid_role";
         }
-        // Keep inherited permissions when a same-role save leaves the checkbox unchanged.
+        const previous = { ...target.module_permissions, contacts: target.perm_contacts, projects: target.perm_projects };
+        const access = { role: target.role, moduleAccess: previous };
+        const overrides = { ...previous };
+        for (const permissionModule of managedModules) {
+          const enabled = canAssignModule(change.role, permissionModule) && change.permissions[permissionModule];
+          if (change.role !== target.role || enabled !== modulePermissionEnabled(access, permissionModule) || (!canAssignModule(change.role, permissionModule) && overrides[permissionModule])) {
+            overrides[permissionModule] = enabled;
+          }
+        }
+        const { contacts, projects, ...otherModules } = overrides;
         await client.query(`
-          UPDATE public.crm_users SET role = $2, updated_at = now(),
-            perm_contacts = CASE WHEN role = $2 AND $3 = COALESCE(perm_contacts, role <> 'authenticated')
-              THEN perm_contacts ELSE $3 END,
-            perm_projects = CASE WHEN role = $2 AND $4 = COALESCE(perm_projects, role <> 'authenticated')
-              THEN perm_projects ELSE $4 END
-          WHERE id = $1
-        `, [userId, change.role, change.permissions.contacts, change.permissions.projects]);
+          UPDATE public.crm_users
+          SET role=$2, perm_contacts=$3, perm_projects=$4, module_permissions=$5, updated_at=now()
+          WHERE id=$1
+        `, [userId, change.role, contacts, projects, JSON.stringify(otherModules)]);
         break;
       }
       case "delete":

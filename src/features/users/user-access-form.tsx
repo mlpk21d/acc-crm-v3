@@ -5,20 +5,18 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
 import { ButtonIcon } from "@/components/button-icon";
-import { crmRoleLabels, managedModules, managedRoles, modulePermissionEnabled, type CrmRole } from "@/features/auth/permissions";
+import { canAssignModule, crmRoleLabels, managedModuleLabels, managedModules, managedRoles, modulePermissionEnabled, type CrmRole, type ManagedModule } from "@/features/auth/permissions";
 import { changeManagedUser } from "./actions";
 import type { ManagedUser } from "./data";
 
-const moduleLabels = { contacts: "Contacts", projects: "Projects" };
 
 export function UserAccessForm({ user, ownAccount }: { user: ManagedUser; ownAccount: boolean }) {
   const router = useRouter();
-  const access = { role: user.role, moduleAccess: { contacts: user.perm_contacts, projects: user.perm_projects } };
+  const access = { role: user.role, moduleAccess: { ...user.module_permissions, contacts: user.perm_contacts, projects: user.perm_projects } };
   const [role, setRole] = useState(user.role);
-  const [permissions, setPermissions] = useState({
-    contacts: modulePermissionEnabled(access, "contacts"),
-    projects: modulePermissionEnabled(access, "projects"),
-  });
+  const [permissions, setPermissions] = useState(() => Object.fromEntries(
+    managedModules.map((module) => [module, modulePermissionEnabled(access, module)]),
+  ) as Record<ManagedModule, boolean>);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const roles: CrmRole[] = user.role === "manager" || user.role === "staff" ? [user.role, ...managedRoles] : [...managedRoles];
@@ -52,11 +50,13 @@ export function UserAccessForm({ user, ownAccount }: { user: ManagedUser; ownAcc
       <fieldset className="users-access-permissions" disabled={ownAccount || pending}>
         <legend>Permissions</legend>
         {role === "admin" && <p className="users-access-help">Admins have full access. These settings apply if the role changes.</p>}
+        {role === "authenticated" && <p className="users-access-help">Settings and Roles are unavailable for Authenticated users.</p>}
         <div className="users-permissions">
           {managedModules.map((module) => (
-            <button className="users-permission" key={module} type="button" aria-pressed={permissions[module]}
+            <button className="users-permission" key={module} type="button" disabled={!canAssignModule(role, module)}
+              aria-pressed={canAssignModule(role, module) && permissions[module]}
               onClick={() => setPermissions((current) => ({ ...current, [module]: !current[module] }))}>
-              <ButtonIcon kind={permissions[module] ? "check" : "close"} />{moduleLabels[module]}
+              <ButtonIcon kind={permissions[module] ? "check" : "close"} />{managedModuleLabels[module]}
             </button>
           ))}
         </div>

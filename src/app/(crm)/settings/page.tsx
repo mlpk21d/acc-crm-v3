@@ -5,14 +5,14 @@ import { SettingsFrame } from "@/features/settings/settings-frame";
 import { getDbPool } from "@/lib/db";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  await requirePermission("settings:manage");
+  const user = await requirePermission("settings:manage");
   if ((await searchParams).tab === "import") {
-    return <SettingsFrame active="import"><JkPriceImporter /></SettingsFrame>;
+    return <SettingsFrame active="import" showSignup={user.role === "admin"}><JkPriceImporter /></SettingsFrame>;
   }
 
   const { rows } = await getDbPool().query<Option>(
     "SELECT id,category,value,label,color,active,sort_order FROM public.crm_settings_options WHERE category = ANY($1::text[]) ORDER BY category,sort_order,label,id",
     [["type", "region", "status", "project_status", "manufacturer"]],
   );
-  return <SettingsFrame active="dropdowns"><DropdownSettings options={rows} /></SettingsFrame>;
+  return <SettingsFrame active="dropdowns" showSignup={user.role === "admin"}><DropdownSettings options={rows} /></SettingsFrame>;
 }

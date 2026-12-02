@@ -8,8 +8,8 @@ export type ProjectFinancials={
 };
 export type RoomFinancial={room_id:string;enabled:boolean;room_cost:string;manufacturer_discount:string;jk_locked:boolean;section_financials:CabinetrySectionFinancial[]};
 export const emptyFinancials:ProjectFinancials={install_cost:"0",misc_cost:"0",drawing_cost:"0",freight:"0",doors_pulls:"0",margin_type:"35",custom_margin:"0"};
-export async function getProjectFinancials(projectId:string):Promise<{project:ProjectFinancials;rooms:RoomFinancial[]}> {
- await requirePermission("settings:manage");
+export async function getProjectFinancials(projectId:string, access: "projects:financials" | "proposals:read" = "projects:financials"):Promise<{project:ProjectFinancials;rooms:RoomFinancial[]}> {
+ await requirePermission(access);
  const db=getDbPool();
  const [header,rooms]=await Promise.all([
   db.query<ProjectFinancials>("SELECT install_cost::text,misc_cost::text,drawing_cost::text,freight::text,doors_pulls::text,margin_type,custom_margin::text FROM public.project_financials WHERE project_id=$1",[projectId]),

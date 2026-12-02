@@ -10,7 +10,7 @@ const payload=z.object({
  custom_margin:z.coerce.number().finite().min(0).max(99)
 });
 export async function saveProjectFinancials(form:FormData) {
- await requirePermission("settings:manage");
+ await requirePermission("projects:financials");
  const v=payload.parse(Object.fromEntries(["project_id","install_cost","misc_cost","drawing_cost","freight","doors_pulls","margin_type","custom_margin"].map(k=>[k,form.get(k)])));
  const res=await getDbPool().query(`INSERT INTO public.project_financials
  (project_id,install_cost,misc_cost,drawing_cost,freight,doors_pulls,margin_type,custom_margin)
@@ -25,7 +25,7 @@ export async function saveProjectFinancials(form:FormData) {
  revalidatePath("/projects");
 }
 export async function saveRoomFinancials(form:FormData) {
- await requirePermission("settings:manage");
+ await requirePermission("projects:financials");
  const v=z.object({project_id:z.uuid(),room_id:z.uuid(),room_cost:money,manufacturer_discount:z.coerce.number().finite().min(0).max(100)}).parse(
  Object.fromEntries(["project_id","room_id","room_cost","manufacturer_discount"].map(k=>[k,form.get(k)])));
  const result=await getDbPool().query(`INSERT INTO public.project_room_financials(room_id,room_cost,manufacturer_discount)

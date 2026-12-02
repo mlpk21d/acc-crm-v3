@@ -8,7 +8,7 @@ import {getDbPool} from '@/lib/db';
 import {depositPercentages,maxAdditionalNotesLength,maxImageBytes,maxMediaBytes} from './model';
 import {mediaSchema} from './media-validation';
 export async function saveProposal(_state:{error:string|null},form:FormData):Promise<{error:string|null}> {
- const user=await requirePermission('settings:manage');
+ const user=await requirePermission('proposals:write');
  const parsed=z.object({id:z.union([z.uuid(),z.literal('')]),project_id:z.uuid(),percentage:z.coerce.number().refine(n=>depositPercentages.includes(n as typeof depositPercentages[number]))}).safeParse({id:form.get('id')??'',project_id:form.get('project_id'),percentage:form.get('deposit_percentage')});
  if(!parsed.success)return {error:'Select a project and a deposit percentage between 10% and 90%.'};
  const notes=z.string().trim().max(maxAdditionalNotesLength).safeParse(form.get('additional_notes')??'');

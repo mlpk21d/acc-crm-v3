@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { crmRoles } from "@/features/auth/permissions";
+import { crmRoles, managedModules, type ManagedModule } from "@/features/auth/permissions";
 import { requirePermission } from "@/features/auth/session";
 import { getDbPool } from "@/lib/db";
 import { updateManagedUser, type UserChange } from "./data";
@@ -12,7 +12,7 @@ const changeSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("access"),
     role: z.enum(crmRoles),
-    permissions: z.object({ contacts: z.boolean(), projects: z.boolean() }),
+    permissions: z.record(z.enum(managedModules as [ManagedModule, ...ManagedModule[]]), z.boolean()),
   }),
   z.object({ action: z.literal("delete") }),
 ]);

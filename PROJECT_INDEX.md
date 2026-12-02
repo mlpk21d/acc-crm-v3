@@ -79,7 +79,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/settings` | `src/app/(crm)/settings/page.tsx` | Five legacy dropdown categories and the Settings tab bar |
 | `/settings/invitations` | `src/app/(crm)/settings/invitations/page.tsx` | Administrator-only Signup Links tab |
 | `/sign-up` | `src/app/sign-up/page.tsx` | Public invitation-only account creation |
-| `/users` | `src/app/(crm)/users/page.tsx` | Admin-only user list with profile links and Edit/Delete actions |
+| `/users` | `src/app/(crm)/users/page.tsx` | Roles-gated Users list with administrator-only Edit/Delete actions |
 | `/users/[id]/edit` | `src/app/(crm)/users/[id]/edit/page.tsx` | Admin-only role and permission editor |
 
 Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden/page.tsx` (access denied). Route groups do not change public URLs.
@@ -103,14 +103,15 @@ Apply migration 0028 before opening Signup Links. Set `APP_URL` to the V3 site o
 | Path | Purpose |
 | --- | --- |
 | `src/features/users/user-management-table.tsx` | Five-column user table with clickable names and confirmed deletion |
-| `src/features/users/user-access-form.tsx` | Dedicated role and module-permission form with a single save |
+| `src/features/users/user-access-form.tsx` | Dedicated role and nine-module permission form with a single save |
 | `src/features/users/actions.ts` | Validated administrator-only account mutations |
 | `src/features/users/data.ts` | Newest-first account list and transactional role changes, permission updates, and soft deletion with session revocation |
 | `src/db/migrations/0027_user_management.sql` | Adds Authenticated role, optional usernames, nullable module overrides, and listing index |
 | `tests/auth-permissions.test.mjs` | Role defaults and independent module access regression coverage |
+| `src/db/migrations/0030_granular_user_permissions.sql` | Persists independent module overrides and carries forward existing Vendors and Files access |
 | `tests/integration/user-management-db.test.mjs` | Account mutation, authorization, soft deletion, and session revocation regression coverage |
 
-New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins retain full CRM access and cannot edit or remove their own account through this screen. Apply migration 0027 before starting this app version.
+New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins retain full CRM access and cannot edit or remove their own account through this screen. Apply migrations through 0030 before starting this app version. Authenticated accounts cannot receive Roles or Settings. Roles permits eligible non-admin users to view the Users directory. Account changes, signup invitations, destructive record actions, and project financial editing require an administrator.
 
 ## Contacts feature index
 

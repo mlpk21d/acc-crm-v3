@@ -4,9 +4,9 @@ import { getDbPool } from "@/lib/db";
 import { z } from "zod";
 
 // J&K pricing must never be returned through a projects:read query.
-// settings:manage is currently admin-only in the V3 role matrix.
+// projects:financials is currently admin-only in the V3 role matrix.
 async function requireJkPricingAdmin() {
- await requirePermission("settings:manage");
+ await requirePermission("projects:financials");
 }
 export type JkPriceItem = {
  id:string; item:string;description:string|null;price:string;msrp:string|null;

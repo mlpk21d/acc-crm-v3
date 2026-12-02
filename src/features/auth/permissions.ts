@@ -6,50 +6,60 @@ export const crmRoleLabels: Record<CrmRole, string> = {
   admin: "Admin", authenticated: "Authenticated", manager: "Manager", staff: "Staff",
 };
 
-export const managedModules = ["contacts", "projects"] as const;
-export type ManagedModule = (typeof managedModules)[number];
+const modulePermissions = {
+  contacts: ["contacts:read", "contacts:write"],
+  projects: ["projects:read", "projects:write"],
+  vendors: ["vendors:read"],
+  invoices: ["invoices:read", "invoices:write"],
+  proposals: ["proposals:read", "proposals:write"],
+  door_orders: ["door_orders:read", "door_orders:write"],
+  files: ["files:read"],
+  roles: ["roles:read"],
+  settings: ["settings:manage"],
+} as const;
+
+export type ManagedModule = keyof typeof modulePermissions;
+export const managedModules = Object.keys(modulePermissions) as ManagedModule[];
+export const managedModuleLabels: Record<ManagedModule, string> = {
+  contacts: "Contacts", projects: "Projects", vendors: "Vendors", invoices: "Invoices",
+  proposals: "Proposals", door_orders: "Door Orders", files: "Files", roles: "Roles", settings: "Settings",
+};
+
 export type CrmAccess = {
   role: CrmRole;
-  moduleAccess: Record<ManagedModule, boolean | null>;
+  moduleAccess: Partial<Record<ManagedModule, boolean | null>>;
 };
 
-export type CrmPermission =
-  | "contacts:read"
-  | "contacts:write"
-  | "projects:read"
-  | "projects:write"
-  | "invoices:read"
-  | "invoices:write"
-  | "settings:manage"
-  | "users:manage";
+type ModulePermission = (typeof modulePermissions)[ManagedModule][number];
+export type CrmPermission = ModulePermission | "projects:financials" | "users:manage";
 
-const permissions: Record<CrmRole, ReadonlySet<CrmPermission>> = {
+const legacyRead: CrmPermission[] = [
+  "contacts:read", "projects:read", "vendors:read", "invoices:read", "door_orders:read", "files:read",
+];
+
+const permissions: Record<Exclude<CrmRole, "admin">, ReadonlySet<CrmPermission>> = {
   authenticated: new Set(),
-  admin: new Set([
-    "contacts:read", "contacts:write", "projects:read", "projects:write",
-    "invoices:read", "invoices:write", "settings:manage", "users:manage",
-  ]),
-  manager: new Set([
-    "contacts:read", "contacts:write", "projects:read", "projects:write",
-    "invoices:read", "invoices:write",
-  ]),
-  staff: new Set([
-    "contacts:read", "projects:read", "invoices:read",
-  ]),
+  manager: new Set([...legacyRead, "contacts:write", "projects:write", "invoices:write", "door_orders:write"]),
+  staff: new Set(legacyRead),
 };
+
+export function canAssignModule(role: CrmRole, module: ManagedModule): boolean {
+  return role !== "authenticated" || (module !== "roles" && module !== "settings");
+}
 
 export function can(access: CrmAccess | CrmRole, permission: CrmPermission): boolean {
   const role = typeof access === "string" ? access : access.role;
-  if (role === "admin" || typeof access === "string") return permissions[role].has(permission);
+  if (role === "admin") return true;
 
-  const [module] = permission.split(":");
-  if (module === "contacts" || module === "projects") {
-    const override = access.moduleAccess[module];
-    if (override !== null) return override;
+  if (typeof access !== "string") {
+    const permissionModule = managedModules.find((key) => (modulePermissions[key] as readonly CrmPermission[]).includes(permission));
+    if (permissionModule && !canAssignModule(role, permissionModule)) return false;
+    const override = permissionModule && access.moduleAccess[permissionModule];
+    if (typeof override === "boolean") return override;
   }
   return permissions[role].has(permission);
 }
 
 export function modulePermissionEnabled(access: CrmAccess, module: ManagedModule): boolean {
-  return access.moduleAccess[module] ?? permissions[access.role].has(`${module}:read`);
+  return canAssignModule(access.role, module) && (access.moduleAccess[module] ?? can(access.role, modulePermissions[module][0]));
 }

@@ -4,7 +4,7 @@ import {readPdf} from '@/features/door-orders/read-pdf';
 import {parseKcd} from '@/features/door-orders/parse';
 export const runtime='nodejs';
 export async function POST(request:Request){
- const user=await getCurrentCrmUser();if(!user)return new Response('Sign in required',{status:401});if(!can(user.role,'invoices:write'))return new Response('Forbidden',{status:403});
+ const user=await getCurrentCrmUser();if(!user)return new Response('Sign in required',{status:401});if(!can(user,'door_orders:write'))return new Response('Forbidden',{status:403});
  if(request.headers.get('origin')!==new URL(request.url).origin)return new Response('Invalid origin',{status:403});
  try{
   // Bound the streamed body even when the client omits Content-Length.

@@ -14,12 +14,12 @@ const navigation = [
   { href: "/", label: "Dashboard", icon: "dashboard" },
   { href: "/contacts", label: "Contacts", icon: "contacts", permission: "contacts:read" },
   { href: "/projects", label: "Projects", icon: "projects", permission: "projects:read" },
-  { href: "/vendors", label: "Vendors", icon: "vendors", permission: "projects:read" },
+  { href: "/vendors", label: "Vendors", icon: "vendors", permission: "vendors:read" },
   { href: "/invoices", label: "Invoices", icon: "invoices", permission: "invoices:read" },
-  { href: "/proposals", label: "Proposals", icon: "proposals", permission: "settings:manage" },
-  { href: "/door-orders", label: "Door Orders", icon: "door-orders", permission: "invoices:read" },
-  { href: "/files", label: "Files", icon: "files", permission: "projects:read" },
-  { href: "/users", label: "Users", icon: "users", permission: "users:manage" },
+  { href: "/proposals", label: "Proposals", icon: "proposals", permission: "proposals:read" },
+  { href: "/door-orders", label: "Door Orders", icon: "door-orders", permission: "door_orders:read" },
+  { href: "/files", label: "Files", icon: "files", permission: "files:read" },
+  { href: "/users", label: "Users", icon: "users", permission: "roles:read" },
   { href: "/settings", label: "Settings", icon: "settings", permission: "settings:manage" },
 ] as const;
 

@@ -5,7 +5,7 @@ import {requireAdmin,requirePermission} from '@/features/auth/session';
 import {getDbPool} from '@/lib/db';
 import {orderSchema} from './model';
 export async function saveDoorOrder(input:unknown,id?:string,revision?:number){
- const user=await requirePermission('invoices:write');const parsed=orderSchema.safeParse(input);
+ const user=await requirePermission('door_orders:write');const parsed=orderSchema.safeParse(input);
  if(!parsed.success)return {error:parsed.error.issues[0]?.message??'Invalid order.'};
  if(JSON.stringify(parsed.data).length>2_000_000)return {error:'This order is too large.'};
  if(id&&(!z.uuid().safeParse(id).success||!Number.isInteger(revision)))return {error:'Invalid order reference.'};

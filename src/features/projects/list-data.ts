@@ -6,7 +6,7 @@ import {allowedColumns,defaultHidden,type ProjectColumn,type ProjectListFilters,
 
 export async function getProjectList(input:ProjectListFilters):Promise<ProjectListResult>{
  const user=await requirePermission('projects:read');
- const admin=can(user.role,'settings:manage');
+ const admin=can(user,'projects:financials');
  const page=Math.max(1,Math.min(10000,Math.trunc(Number(input.page))||1));
  const sort=allowedColumns(admin).some(([k])=>k===input.sort)?input.sort:'updated_at';
  const direction=input.direction==='asc'?'ASC':'DESC';

@@ -27,20 +27,20 @@ export async function addProjectRoom(form:FormData) {
  const sections=rawSections===null?null:cabinetrySectionsSchema.parse(JSON.parse(z.string().max(30000).parse(rawSections)));
  if(sections&&!validCabinetrySectionNames(sections))throw new Error("Give each cabinetry section a unique name.");
  const rawSectionFinancials=form.get("section_financials");
- if(rawSectionFinancials!==null&&!can(user.role,"settings:manage"))throw new Error("Administrator access required for section financials.");
+ if(rawSectionFinancials!==null&&!can(user,"projects:financials"))throw new Error("Administrator access required for section financials.");
  const sectionFinancials=rawSectionFinancials===null?[]:
   sectionFinancialsSchema.parse(JSON.parse(z.string().max(5000).parse(rawSectionFinancials)));
  if(!sectionFinancialsMatch(sections??[],sectionFinancials))throw new Error("Invalid cabinetry section financials.");
  const rawConfig=form.get("jk_configuration");
  let jkConfiguration:z.infer<typeof jkDraftSchema>|null=null;
  if(rawConfig){
-  if(!can(user.role,"settings:manage"))throw new Error("Administrator access required for J&K configuration.");
+  if(!can(user,"projects:financials"))throw new Error("Administrator access required for J&K configuration.");
   if(v.manufacturer!=="J&K")throw new Error("J&K configuration requires a J&K room.");
   if(typeof rawConfig!=="string"||rawConfig.length>250000)throw new Error("Invalid J&K configuration.");
   jkConfiguration=jkDraftSchema.parse(JSON.parse(rawConfig));
  }
  const hasFinancials=form.has("room_cost")||form.has("manufacturer_discount");
- if(hasFinancials&&!can(user.role,"settings:manage"))throw new Error("Administrator access required for room financials.");
+ if(hasFinancials&&!can(user,"projects:financials"))throw new Error("Administrator access required for room financials.");
  const financial=hasFinancials?z.object({
   room_cost:z.coerce.number().finite().min(0).max(99999999).refine(n=>Math.abs(n*100-Math.round(n*100))<0.000001),
   manufacturer_discount:z.coerce.number().finite().min(0).max(100)
@@ -117,7 +117,7 @@ export async function deleteProjectRoom(form: FormData): Promise<{error: string 
   );
  } catch (error) {
   if (error instanceof Error && "constraint" in error && error.constraint === "proposal_media_room_id_fkey") {
-   return {error: can(user.role, "settings:manage")
+   return {error: can(user, "projects:financials")
     ? "This room has images attached in Proposals. Reassign or remove those images, save each affected proposal, then try deleting the room again."
     : "This room has images attached in Proposals. Ask an administrator to reassign or remove those images before deleting the room."};
   }

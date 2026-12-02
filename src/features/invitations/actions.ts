@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { requirePermission } from "@/features/auth/session";
+import { requireAdmin } from "@/features/auth/session";
 import { auth } from "@/lib/auth";
 import { getDbPool } from "@/lib/db";
 import { getServerEnv } from "@/lib/env";
@@ -25,7 +25,7 @@ const signupSchema = z.object({
 });
 
 export async function createSignupLink(form: FormData) {
-  const admin = await requirePermission("settings:manage");
+  const admin = await requireAdmin();
   const email = String(form.get("email") ?? "").trim();
   const parsedEmail = email ? emailSchema.safeParse(email) : null;
   if (parsedEmail && !parsedEmail.success) return { error: "Enter a valid email address or leave it blank." };
@@ -46,7 +46,7 @@ export async function createSignupLink(form: FormData) {
 }
 
 export async function revokeSignupLink(id: string) {
-  const admin = await requirePermission("settings:manage");
+  const admin = await requireAdmin();
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { error: "Invalid invitation." };
   const revoked = await revokeInvitation(getDbPool(), admin.id, parsed.data);

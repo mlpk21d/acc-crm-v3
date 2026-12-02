@@ -22,8 +22,9 @@ export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
     role: CrmRole;
     perm_contacts: boolean | null;
     perm_projects: boolean | null;
+    module_permissions: CrmAccess["moduleAccess"];
   }>(
-    `SELECT id, display_name, role, perm_contacts, perm_projects
+    `SELECT id, display_name, role, perm_contacts, perm_projects, module_permissions
      FROM public.crm_users
      WHERE auth_user_id = $1
        AND is_active = true
@@ -38,7 +39,7 @@ export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
     id: user.id,
     displayName: user.display_name,
     role: user.role,
-    moduleAccess: { contacts: user.perm_contacts, projects: user.perm_projects },
+    moduleAccess: { ...user.module_permissions, contacts: user.perm_contacts, projects: user.perm_projects },
   };
 }
 

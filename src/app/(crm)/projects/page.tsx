@@ -9,5 +9,5 @@ export default async function ProjectsPage({searchParams}:{searchParams:Promise<
  const params=await searchParams;
  const filters={...defaultFilters,q:(params.q??'').slice(0,100),page:Math.max(1,Math.min(10000,Number.parseInt(params.page??'1',10)||1))};
  const [initial,hiddenColumns,statuses]=await Promise.all([getProjectList(filters),getProjectListColumns(),projectStatusOptions()]);
- return <ProjectList initial={initial} initialFilters={filters} hiddenColumns={hiddenColumns} statuses={statuses} admin={can(user,'settings:manage')} editable={can(user,'projects:write')}/>;
+ return <ProjectList initial={initial} initialFilters={filters} hiddenColumns={hiddenColumns} statuses={statuses} admin={can(user,'projects:financials')} editable={can(user,'projects:write')}/>;
 }

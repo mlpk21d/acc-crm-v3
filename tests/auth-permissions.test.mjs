@@ -42,3 +42,22 @@ test("explicit overrides revoke legacy access and admins retain access to both m
   assert.equal(can({ role: "staff", moduleAccess }, "projects:write"), false);
   assert.equal(can({ role: "admin", moduleAccess }, "contacts:write"), true);
 });
+
+test("the new modules are independent and Authenticated cannot access Roles or Settings", () => {
+  const moduleAccess = { vendors: true, files: false, invoices: false, proposals: true, door_orders: true, roles: true, settings: true };
+  const member = { role: "authenticated", moduleAccess };
+  assert.equal(can(member, "vendors:read"), true);
+  assert.equal(can(member, "projects:read"), false);
+  assert.equal(can(member, "files:read"), false);
+  assert.equal(can(member, "door_orders:write"), true);
+  assert.equal(can(member, "invoices:read"), false);
+  assert.equal(can(member, "proposals:write"), true);
+  assert.equal(can(member, "projects:financials"), false);
+  assert.equal(can(member, "roles:read"), false);
+  assert.equal(can(member, "settings:manage"), false);
+  const manager = { role: "manager", moduleAccess };
+  assert.equal(can(manager, "roles:read"), true);
+  assert.equal(can(manager, "settings:manage"), true);
+  assert.equal(can(manager, "users:manage"), false);
+  assert.equal(can(manager, "projects:financials"), false);
+});

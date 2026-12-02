@@ -37,11 +37,17 @@ test("user management persists grants, protects admin access, and revokes a dele
 
     assert.equal(await updateManagedUser(pool, member, admin, deleteUser), "forbidden");
     assert.equal(await updateManagedUser(pool, admin, admin, deleteUser), "self");
-    const permissions = { contacts: false, projects: true };
+    const permissions = {
+      contacts: false, projects: true, vendors: false, invoices: true, proposals: true,
+      door_orders: false, files: true, roles: true, settings: true,
+    };
+    assert.equal(await updateManagedUser(pool, admin, member, { action: "access", role: "authenticated", permissions }), "updated");
+    const authModules = await pool.query("SELECT module_permissions FROM public.crm_users WHERE id=$1", [member]);
+    assert.deepEqual(authModules.rows[0].module_permissions, { invoices: true, proposals: true, files: true });
     assert.equal(await updateManagedUser(pool, member, admin, { action: "access", role: "authenticated", permissions }), "forbidden");
     assert.equal(await updateManagedUser(pool, admin, admin, { action: "access", role: "authenticated", permissions }), "self");
     assert.equal(await updateManagedUser(pool, admin, member, { action: "access", role: "staff", permissions }), "invalid_role");
-    await pool.query("UPDATE public.crm_users SET role='staff' WHERE id=$1", [member]);
+    await pool.query("UPDATE public.crm_users SET role='staff', perm_contacts=NULL, perm_projects=NULL, module_permissions='{}' WHERE id=$1", [member]);
     assert.equal(await updateManagedUser(pool, admin, member, { action: "access", role: "staff", permissions }), "updated");
     const staff = await pool.query("SELECT perm_contacts, perm_projects FROM public.crm_users WHERE id=$1", [member]);
     assert.deepEqual(staff.rows[0], { perm_contacts: false, perm_projects: null });
