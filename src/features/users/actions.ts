@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { crmRoles, managedModules, type ManagedModule } from "@/features/auth/permissions";
+import { editableRoles, managedModules, type ManagedModule } from "@/features/auth/permissions";
 import { requirePermission } from "@/features/auth/session";
 import { getDbPool } from "@/lib/db";
 import { updateManagedUser, type UserChange } from "./data";
@@ -11,7 +11,7 @@ import { updateManagedUser, type UserChange } from "./data";
 const changeSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("access"),
-    role: z.enum(crmRoles),
+    role: z.enum(editableRoles),
     permissions: z.record(z.enum(managedModules as [ManagedModule, ...ManagedModule[]]), z.boolean()),
   }),
   z.object({ action: z.literal("delete") }),
@@ -26,6 +26,7 @@ export async function changeManagedUser(id: string, change: UserChange) {
   const result = await updateManagedUser(getDbPool(), actor.id, target.data, mutation.data);
   if (result === "self") return { error: "You cannot change your own account from User Management." };
   if (result === "forbidden") return { error: "Administrator access is required." };
+  if (result === "protected") return { error: "The Super Admin account is protected." };
   if (result === "missing") return { error: "This user is no longer in the list." };
 
   if (result === "invalid_role") return { error: "Choose Admin or Authenticated to change this user’s role." };

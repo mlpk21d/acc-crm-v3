@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
 import { getDbPool } from "@/lib/db";
-import { can, type CrmAccess, type CrmPermission, type CrmRole } from "@/features/auth/permissions";
+import { can, isAdministrator, type CrmAccess, type CrmPermission, type CrmRole } from "@/features/auth/permissions";
 
 export type CurrentCrmUser = CrmAccess & {
   id: string;
@@ -57,6 +57,6 @@ export async function requirePermission(permission: CrmPermission): Promise<Curr
 
 export async function requireAdmin(permission: CrmPermission): Promise<CurrentCrmUser> {
   const user = await requireCrmUser();
-  if (user.role !== "admin" || !can(user, permission)) redirect("/forbidden");
+  if (!isAdministrator(user.role) || !can(user, permission)) redirect("/forbidden");
   return user;
 }

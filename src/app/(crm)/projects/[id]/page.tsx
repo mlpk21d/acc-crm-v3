@@ -31,7 +31,7 @@ export default async function ProjectDetails({params}:{params:Promise<{id:string
  const statusStyle=statusColor?{backgroundColor:statusColor,color:statusBrightness<150?"#fff":"#111827"}:undefined;
  const rooms=await listProjectRooms(id);
  const jkCabinets=await listProjectJkCabinets(id);
- const financials=user.role==="admin"?await getProjectFinancials(id):null;
+ const financials=can(user,"projects:financials")?await getProjectFinancials(id):null;
  const details=[
   ["Project Address",project.project_address],["Current Status",project.status],
   ["Next Step",project.next_step],["Designer",project.project_designer],
@@ -62,7 +62,7 @@ export default async function ProjectDetails({params}:{params:Promise<{id:string
     {checklistFields.map(key=><div className="crm-project-check-row" key={key}><input type="checkbox" checked={project.checklist[key]} disabled readOnly/><span>{labels[key]}</span></div>)}
    </div></section>
   </div>
-  <section className="content-card crm-project-rooms"><ProjectRooms projectId={id} rooms={rooms} manufacturers={[]} canEdit={false} isAdmin={user.role==="admin"} roomFinancials={financials?.rooms??[]}/></section>
+  <section className="content-card crm-project-rooms"><ProjectRooms projectId={id} rooms={rooms} manufacturers={[]} canEdit={false} isAdmin={can(user,"projects:financials")} roomFinancials={financials?.rooms??[]}/></section>
   <ProjectRecordInfo created={project.created_at} updated={project.updated_at}/>
  </section>;
 }

@@ -1,9 +1,10 @@
 export const managedRoles = ["authenticated", "admin"] as const;
 export type ManagedRole = (typeof managedRoles)[number];
-export const crmRoles = [...managedRoles, "manager", "staff"] as const;
+export const editableRoles = [...managedRoles, "manager", "staff"] as const;
+export const crmRoles = [...editableRoles, "super_admin"] as const;
 export type CrmRole = (typeof crmRoles)[number];
 export const crmRoleLabels: Record<CrmRole, string> = {
-  admin: "Admin", authenticated: "Authenticated", manager: "Manager", staff: "Staff",
+  super_admin: "Super Admin", admin: "Admin", authenticated: "Authenticated", manager: "Manager", staff: "Staff",
 };
 
 const modulePermissions = {
@@ -37,14 +38,18 @@ const legacyRead: CrmPermission[] = [
   "contacts:read", "projects:read", "vendors:read", "invoices:read", "door_orders:read", "files:read",
 ];
 
-const permissions: Record<Exclude<CrmRole, "admin">, ReadonlySet<CrmPermission>> = {
+const permissions: Record<Exclude<CrmRole, "admin" | "super_admin">, ReadonlySet<CrmPermission>> = {
   authenticated: new Set(),
   manager: new Set([...legacyRead, "contacts:write", "projects:write", "invoices:write", "door_orders:write"]),
   staff: new Set(legacyRead),
 };
 
+export function isAdministrator(role: CrmRole): boolean {
+  return role === "admin" || role === "super_admin";
+}
+
 export function canAssignModule(role: CrmRole, module: ManagedModule): boolean {
-  if (role === "admin" && module === "roles") return false;
+  if (role === "super_admin" || (role === "admin" && module === "roles")) return false;
   return role !== "authenticated" || (module !== "roles" && module !== "settings");
 }
 
@@ -55,6 +60,7 @@ function moduleOverride(access: CrmAccess, module: ManagedModule): boolean | nul
 
 export function can(access: CrmAccess | CrmRole, permission: CrmPermission): boolean {
   const role = typeof access === "string" ? access : access.role;
+  if (role === "super_admin") return true;
 
   if (typeof access !== "string") {
     if (permission === "projects:financials") return role === "admin" && can(access, "projects:read");

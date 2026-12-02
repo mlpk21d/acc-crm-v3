@@ -81,8 +81,7 @@ async function main() {
        JOIN public."account" AS a ON a."userId" = u.id
        JOIN public.crm_users AS c ON c.auth_user_id = u.id
        WHERE lower(u.email) = $1
-         AND u.role = 'admin'
-         AND c.role = 'admin'
+         AND (c.role = 'super_admin' OR (c.role = 'admin' AND u.role = 'admin'))
          AND c.is_active = true
          AND c.deleted_at IS NULL
          AND a."providerId" = 'credential'

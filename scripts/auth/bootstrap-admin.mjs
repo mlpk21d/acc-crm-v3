@@ -61,6 +61,7 @@ try {
 
   await client.query("BEGIN");
   try {
+    await client.query("LOCK TABLE public.crm_users IN SHARE ROW EXCLUSIVE MODE");
     const result = await client.query(
       `SELECT id, name, email, "emailVerified", role
        FROM public."user" WHERE lower(email) = $1 FOR UPDATE`,
@@ -72,11 +73,11 @@ try {
     const user = result.rows[0];
     await client.query(
       `INSERT INTO public.crm_users (auth_user_id, display_name, email, role, is_active)
-       VALUES ($1, $2, $3, 'admin', true)`,
+       VALUES ($1, $2, $3, 'super_admin', true)`,
       [user.id, user.name, user.email],
     );
     await client.query("COMMIT");
-    console.log("Initial administrator created and linked to an active CRM profile.");
+    console.log("Initial administrator created and linked as the CRM Super Admin.");
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

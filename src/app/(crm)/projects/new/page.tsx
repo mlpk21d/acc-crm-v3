@@ -7,5 +7,5 @@ import { NewProjectRooms } from "@/features/projects/new-project-rooms";
 import { NewProjectFinancialFields } from "@/features/projects/new-project-financial-fields";
 export default async function NewProject() {
   const user=await requirePermission("projects:write");
-  return <section><div className="page-heading"><h1>New project</h1></div><ProjectForm contacts={can(user, "contacts:read") ? await contactChoices() : undefined} statuses={await projectStatusOptions()} financialPanel={user.role==="admin"?<NewProjectFinancialFields/>:undefined} initialRoomsPanel={<NewProjectRooms manufacturers={await manufacturerChoices()} isAdmin={user.role==="admin"}/>}/></section>;
+  return <section><div className="page-heading"><h1>New project</h1></div><ProjectForm contacts={can(user, "contacts:read") ? await contactChoices() : undefined} statuses={await projectStatusOptions()} financialPanel={can(user,"projects:financials")?<NewProjectFinancialFields/>:undefined} initialRoomsPanel={<NewProjectRooms manufacturers={await manufacturerChoices()} isAdmin={can(user,"projects:financials")}/>}/></section>;
 }

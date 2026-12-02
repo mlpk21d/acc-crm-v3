@@ -49,7 +49,8 @@ export async function issueInvitation(pool: Pool, adminId: string, email: string
     INSERT INTO public.crm_invitations (token_hash, created_by, email, expires_at)
     SELECT $2, id, $3, now() + ($4::integer * interval '24 hours')
     FROM public.crm_users
-    WHERE id = $1 AND role = 'admin' AND is_active AND deleted_at IS NULL
+    WHERE id = $1 AND is_active AND deleted_at IS NULL
+      AND (role = 'super_admin' OR (role = 'admin' AND module_permissions->'settings' IS DISTINCT FROM 'false'::jsonb))
     RETURNING id
   `, [adminId, digest(token), email, days]);
   return result.rows[0] ? { id: result.rows[0].id, token } : null;
@@ -61,7 +62,8 @@ export async function revokeInvitation(pool: Pool, adminId: string, id: string) 
     WHERE id = $1 AND revoked_at IS NULL AND used_at IS NULL AND expires_at > clock_timestamp()
       AND EXISTS (
         SELECT 1 FROM public.crm_users
-        WHERE id = $2 AND role = 'admin' AND is_active AND deleted_at IS NULL
+        WHERE id = $2 AND is_active AND deleted_at IS NULL
+          AND (role = 'super_admin' OR (role = 'admin' AND module_permissions->'settings' IS DISTINCT FROM 'false'::jsonb))
       )
   `, [id, adminId]);
   return result.rowCount === 1;

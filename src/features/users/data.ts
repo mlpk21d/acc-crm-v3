@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 
-import { canAssignModule, managedModules, modulePermissionEnabled, type CrmAccess, type CrmRole, type ManagedModule } from "../auth/permissions.ts";
+import { canAssignModule, isAdministrator, managedModules, modulePermissionEnabled, type CrmAccess, type CrmRole, type ManagedModule } from "../auth/permissions.ts";
 
 export type ManagedUserSummary = {
   id: string;
@@ -61,7 +61,7 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
     `, [actorId, userId]);
     const actor = rows.find((row) => row.id === actorId);
     const target = rows.find((row) => row.id === userId);
-    if (actor?.role !== "admin" || !actor.is_active) {
+    if (!actor?.is_active || !isAdministrator(actor.role)) {
       await client.query("ROLLBACK");
       return "forbidden";
     }
@@ -70,9 +70,14 @@ export async function updateManagedUser(pool: Pool, actorId: string, userId: str
       return "missing";
     }
 
+    if (target.role === "super_admin") {
+      await client.query("ROLLBACK");
+      return "protected";
+    }
+
     switch (change.action) {
       case "access": {
-        if ((change.role === "staff" || change.role === "manager") && change.role !== target.role) {
+        if (change.role === "super_admin" || ((change.role === "staff" || change.role === "manager") && change.role !== target.role)) {
           await client.query("ROLLBACK");
           return "invalid_role";
         }

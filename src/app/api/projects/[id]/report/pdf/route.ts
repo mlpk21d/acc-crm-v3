@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!project) return new Response("Project not found", { status: 404, headers: privateHeaders });
   const rooms = await listProjectRooms(id);
   const date = new Date();
-  const financials = user.role === "admin" ? await getProjectFinancials(id) : null;
+  const financials = can(user, "projects:financials") ? await getProjectFinancials(id) : null;
   const summary = financials ? {
     ...summarizeProjectFinancials(financials.project, financials.rooms),
     installCost: Number(financials.project.install_cost),

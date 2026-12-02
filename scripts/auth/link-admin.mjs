@@ -18,6 +18,8 @@ try {
   await client.connect();
   await client.query("BEGIN");
   try {
+    // Serialize first-profile provisioning before checking whether the CRM is empty.
+    await client.query("LOCK TABLE public.crm_users IN SHARE ROW EXCLUSIVE MODE");
     // Lock the auth record to protect the one-time linkage from races.
     const account = await client.query(
       'SELECT id, name, email, "emailVerified", role FROM public."user" WHERE lower(email) = $1 FOR UPDATE',
@@ -39,7 +41,7 @@ try {
       if (!profile.is_active || profile.deleted_at) {
         throw new Error("Existing CRM profile is disabled or deleted; refusing to reactivate it.");
       }
-      if (profile.role !== "admin") {
+      if (profile.role !== "admin" && profile.role !== "super_admin") {
         throw new Error("Existing CRM profile is not an admin; refusing implicit privilege escalation.");
       }
       if (profile.auth_user_id && profile.auth_user_id !== authUser.id) {
@@ -54,7 +56,8 @@ try {
     } else {
       await client.query(
         `INSERT INTO public.crm_users (auth_user_id, display_name, email, role)
-         VALUES ($1, $2, $3, 'admin')`,
+         VALUES ($1, $2, $3, CASE WHEN EXISTS (SELECT 1 FROM public.crm_users)
+                                   THEN 'admin' ELSE 'super_admin' END)`,
         [authUser.id, authUser.name, authUser.email],
       );
     }

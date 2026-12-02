@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { ButtonIcon } from "@/components/button-icon";
@@ -14,6 +14,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
   if (!target.success) notFound();
   const user = await getManagedUser(getDbPool(), target.data);
   if (!user) notFound();
+  if (user.role === "super_admin") redirect("/forbidden");
 
   return (
     <section>

@@ -10,6 +10,19 @@ by `auth_user_id`. All future APIs and server actions must also enforce permissi
 Public registration is disabled. Do not expose database or authentication secrets
 in client-side environment variables.
 
+## Super Admin
+
+Migration 0031 grants Super Admin to the first CRM profile by creation time,
+using the profile ID to break ties. If that profile is inactive or deleted, the
+migration stops for account review. It does not restore an account or select a
+later profile. For a new database, the first profile provisioned through
+`auth:bootstrap-admin` or `auth:link-admin` receives the role.
+
+The Super Admin has all CRM permissions. User Management and the database protect
+the profile from demotion, permission restrictions, reassignment and deletion.
+The sign-in record remains managed by Better Auth. A password reset uses the
+existing linked credential and preserves the CRM role.
+
 ## One-time development initialization
 
 1. Pull `main`, run `npm install`, and configure `.env.local` with
@@ -25,8 +38,8 @@ in client-side environment variables.
    Never paste passwords into shell commands, source files, or SQL scripts.
 4. Link that verified auth account to the CRM profile, using the exact same email:
    `ADMIN_EMAIL=admin@example.com npm run auth:link-admin`. Existing CRM profiles that
-   are inactive, deleted, already linked elsewhere, or not admins will be rejected
-   instead of silently reactivated or promoted.
+   are inactive, deleted, already linked elsewhere, or lack an administrator role
+   will be rejected. The first linked CRM profile receives Super Admin on an empty CRM database.
 5. Run `npm run check`, `npm run build`, start locally and confirm that
    an anonymous request to `/` redirects to `/login`, valid admin credentials
    permit access, and a disabled CRM profile is rejected.
@@ -49,7 +62,7 @@ The minimum password length is **8 characters** for both Better Auth and the boo
 Then run `npm run auth:bootstrap-admin`. This command refuses to operate if
 either Better Auth users or CRM users already exist. It creates the
 Better Auth administrator through the supported CLI, verifies the account,
-and links it into `crm_users`. There is no automatic admin creation when
+and links it into `crm_users` as Super Admin. There is no automatic admin creation when
 the web server starts.
 
 **Security limitation:** The Better Auth CLI accepts unattended passwords

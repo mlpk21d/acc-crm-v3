@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { can, canAssignModule, modulePermissionEnabled } from "../src/features/auth/permissions.ts";
+import { can, canAssignModule, editableRoles, isAdministrator, managedModules, modulePermissionEnabled } from "../src/features/auth/permissions.ts";
 
 test("administrators receive all configured permissions", () => {
   for (const permission of [
@@ -82,4 +82,20 @@ test("an admin can lose module access while retaining User Management", () => {
   assert.equal(can(access, "users:manage"), true);
   assert.equal(can(access, "settings:manage"), false);
   assert.equal(can(access, "projects:financials"), false);
+});
+
+test("Super Admin has full access and is excluded from editable roles", () => {
+  const access = {
+    role: "super_admin",
+    moduleAccess: Object.fromEntries(managedModules.map((module) => [module, false])),
+  };
+  assert.equal(editableRoles.includes(access.role), false);
+  assert.equal(isAdministrator(access.role), true);
+  for (const permissionModule of managedModules) {
+    assert.equal(canAssignModule(access.role, permissionModule), false, permissionModule);
+    assert.equal(modulePermissionEnabled(access, permissionModule), true, permissionModule);
+  }
+  assert.equal(can(access, "invoices:write"), true);
+  assert.equal(can(access, "projects:financials"), true);
+  assert.equal(can(access, "users:manage"), true);
 });

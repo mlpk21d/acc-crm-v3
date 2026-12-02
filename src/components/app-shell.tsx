@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { can } from "@/features/auth/permissions";
+import { can, crmRoleLabels } from "@/features/auth/permissions";
 import type { CurrentCrmUser } from "@/features/auth/session";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 
@@ -56,7 +56,7 @@ export function AppShell({ children, user }: { children: ReactNode; user: Curren
         })}
       </nav>
       <div className="crm-sidebar-footer">
-        <div className="crm-profile"><span className="crm-avatar" aria-hidden="true">{user.displayName.slice(0,1).toUpperCase()}</span><div><strong>{user.displayName}</strong><small>{user.role}</small></div></div>
+        <div className="crm-profile"><span className="crm-avatar" aria-hidden="true">{user.displayName.slice(0,1).toUpperCase()}</span><div><strong>{user.displayName}</strong><small>{crmRoleLabels[user.role]}</small></div></div>
         <SignOutButton/>
       </div>
     </>

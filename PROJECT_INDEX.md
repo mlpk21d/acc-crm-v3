@@ -44,7 +44,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `tests/auth-password-roundtrip.test.mjs` | Better Auth password hash and verification compatibility regression test |
 | `docs/authentication.md` | Setup sequence, security constraints, local CSRF policy and verification checklist |
 | `src/features/auth/session.ts` | Session-to-CRM-user authorization lookup |
-| `src/features/auth/permissions.ts` | Role defaults and per-user module access used by the sidebar and server guards |
+| `src/features/auth/permissions.ts` | Role defaults, protected Super Admin access, and per-user module access |
 | `src/features/auth/login-form.tsx` | Email/password sign-in form; distinguishes cross-site navigation security rejection from credential errors |
 | `src/features/auth/sign-out-button.tsx` | Session sign-out in CRM header |
 | `src/app/api/auth/access/route.ts` | No-store check of active CRM session authorization |
@@ -108,10 +108,11 @@ Apply migration 0028 before opening Signup Links. Set `APP_URL` to the V3 site o
 | `src/features/users/data.ts` | Newest-first account list and transactional role changes, permission updates, and soft deletion with session revocation |
 | `src/db/migrations/0027_user_management.sql` | Adds Authenticated role, optional usernames, nullable module overrides, and listing index |
 | `tests/auth-permissions.test.mjs` | Role defaults and independent module access regression coverage |
+| `src/db/migrations/0031_super_admin.sql` | Promotes and protects the first CRM profile as the sole Super Admin |
 | `src/db/migrations/0030_granular_user_permissions.sql` | Persists independent module overrides and carries forward existing Vendors and Files access |
 | `tests/integration/user-management-db.test.mjs` | Account mutation, authorization, soft deletion, and session revocation regression coverage |
 
-New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins have module access by default, and explicit denials also apply to admins. The Roles permission stays on for admins so they can manage other accounts. Admins cannot edit or remove their own account through this screen. Apply migrations through 0030 before starting this app version. Unchecked permissions hide sidebar links and block direct requests. Authenticated accounts cannot receive Roles or Settings. Roles permits eligible non-admin users to view the Users directory. Account changes, signup invitations, destructive record actions, and project financial editing require an administrator.
+New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins have module access by default, and explicit denials also apply to admins. The Roles permission stays on for admins so they can manage other accounts. Admins cannot edit or remove their own account through this screen. Apply migrations through 0031 before starting this app version. The first CRM profile is the sole Super Admin, with full access and protection against role changes, permission changes and deletion. Unchecked permissions hide sidebar links and block direct requests. Authenticated accounts cannot receive Roles or Settings. Roles permits eligible non-admin users to view the Users directory. Account changes, signup invitations, destructive record actions, and project financial editing require an administrator.
 
 ## Contacts feature index
 

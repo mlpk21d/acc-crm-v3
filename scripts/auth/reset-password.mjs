@@ -103,8 +103,7 @@ async function main() {
     const owner = accountOwner.rows[0];
     if (
       accountOwner.rowCount !== 1 ||
-      owner.auth_role !== "admin" ||
-      owner.crm_role !== "admin" ||
+      (owner.crm_role !== "super_admin" && (owner.crm_role !== "admin" || owner.auth_role !== "admin")) ||
       owner.banned === true ||
       owner.is_active !== true ||
       owner.deleted_at !== null

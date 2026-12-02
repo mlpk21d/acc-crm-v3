@@ -1,3 +1,4 @@
+import { isAdministrator } from "@/features/auth/permissions";
 import Link from "next/link";
 import { ButtonIcon } from "@/components/button-icon";
 import { notFound } from "next/navigation";
@@ -20,7 +21,7 @@ export default async function EditContactPage({ params }: { params: Promise<{ id
           <h1>Edit Contact</h1>
         </div>
       </div>
-      <ContactForm key={contact.id} contact={contact} options={options} canDelete={user.role === "admin"} commentHtml={contactCommentHtml(contact.comment)} />
+      <ContactForm key={contact.id} contact={contact} options={options} canDelete={isAdministrator(user.role)} commentHtml={contactCommentHtml(contact.comment)} />
     </section>
   );
 }

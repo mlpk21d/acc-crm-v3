@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { ButtonIcon } from "@/components/button-icon";
-import { crmRoleLabels } from "@/features/auth/permissions";
+import { crmRoleLabels, isAdministrator } from "@/features/auth/permissions";
 import { changeManagedUser } from "./actions";
 import type { ManagedUserSummary } from "./data";
 
@@ -36,7 +36,8 @@ function UserRow({ user, ownAccount, canManage, onFeedback }: {
   onFeedback: (feedback: Feedback | null) => void;
 }) {
   const [pending, startTransition] = useTransition();
-  const admin = user.role === "admin";
+  const admin = isAdministrator(user.role);
+  const canEdit = canManage && user.role !== "super_admin";
   const username = user.username?.trim() || user.email.split("@")[0];
   const editHref = `/users/${user.id}/edit`;
 
@@ -57,17 +58,17 @@ function UserRow({ user, ownAccount, canManage, onFeedback }: {
   return (
     <tr aria-busy={pending}>
       <td>
-        {canManage ? <Link className="users-identity" href={editHref}>{identity}</Link> : <div className="users-identity">{identity}</div>}
+        {canEdit ? <Link className="users-identity" href={editHref}>{identity}</Link> : <div className="users-identity">{identity}</div>}
       </td>
       <td>{user.email}</td>
       <td>{crmRoleLabels[user.role]}</td>
       <td className="users-created">{dateFormat.format(user.created_at)}</td>
       <td className="users-actions">
         <div className="users-row-actions">
-          {canManage && <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
+          {canEdit && <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
             <ButtonIcon kind="edit" />Edit
           </Link>}
-          {canManage && !ownAccount && (
+          {canEdit && !ownAccount && (
             <button
               type="button"
               className="users-delete"
