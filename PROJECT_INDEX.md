@@ -67,7 +67,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | --- | --- | --- |
 | `/` | `src/app/(crm)/page.tsx` | Permission-aware Dashboard with six lead metrics, Projects, Quick Actions, and Featured Projects |
 | `/invoices` | `src/app/(crm)/invoices/page.tsx` | Scaffolded |
-| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style list, functional slide-out filters, matching total, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
+| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style 14px rows with full-width Status colors, functional filters, matching total, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
 | `/contacts/new` | `src/app/(crm)/contacts/new/page.tsx` | Create contact (write permission) |
 | `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail |
 | `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, with admin-only deletion |
@@ -153,6 +153,7 @@ websites are reported by CSV line and leave each existing website intact.
 | `src/features/contacts/data.ts` | Parameterized filtering, matching total and pagination, and configured dropdown options with legacy values |
 | `src/features/contacts/contact-filters.tsx` | Live-style slide-out drawer with Company, Location, Region, Type, Status, Contacted, date range, Apply, and Reset |
 | `src/features/contacts/filter-model.ts` | Shared URL filter parsing and pagination links |
+| `src/features/contacts/status-color.ts` | Settings-driven list row colors with the live palette for standard imported statuses |
 | `tests/contact-filters.test.mjs` | URL round-trip, existing search links, and invalid dates |
 | `src/features/contacts/actions.ts` | Permission-checked create/update/soft-delete server actions |
 | `src/features/contacts/contact-comment-modal.tsx` | In-list Comment modal with a left-aligned editor and permission-checked save |

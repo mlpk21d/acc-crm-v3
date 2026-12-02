@@ -1,5 +1,6 @@
 import { ButtonIcon } from "@/components/button-icon";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { can } from "@/features/auth/permissions";
 import { requirePermission } from "@/features/auth/session";
 import { setContacted } from "@/features/contacts/actions";
@@ -8,6 +9,8 @@ import { ContactCommentModal } from "@/features/contacts/contact-comment-modal";
 import { ContactFilters } from "@/features/contacts/contact-filters";
 import { getContactFilterOptions, listContacts } from "@/features/contacts/data";
 import { contactsUrl, parseContactFilters } from "@/features/contacts/filter-model";
+
+import { contactStatusColor, contactStatusNeedsLightText } from "@/features/contacts/status-color";
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -32,38 +35,45 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
         <table className="contact-table">
           <thead><tr><th>Company</th><th>Contact</th><th>Phone</th><th>Region</th><th>Location</th><th>Status</th><th className="contact-list-control">Contacted</th><th className="contact-list-control">Comment</th><th className="contact-list-control">Actions</th></tr></thead>
           <tbody>
-            {rows.map(contact => <tr key={contact.id}>
-              <td><strong>{contact.company_name || "—"}</strong></td>
-              <td>{[contact.first_name, contact.last_name].filter(Boolean).join(" ") || "—"}</td>
-              <td>{contact.phone ? <a href={`tel:${contact.phone}`}>{contact.phone}</a> : "—"}</td>
-              <td>{contact.region || "—"}</td>
-              <td>{contact.location || "—"}</td>
-              <td><span className="contact-type-badge">{contact.status || "—"}</span></td>
-              <td className="contact-list-control">
-                {canEdit ? (
-                  <form action={setContacted}>
-                    <input type="hidden" name="id" value={contact.id} />
-                    <input type="hidden" name="contacted" value={String(!contact.contacted)} />
-                    <button className="contact-toggle" type="submit" role="switch" aria-label="Contacted" aria-checked={contact.contacted} title={contact.contacted ? "Mark as not contacted" : "Mark as contacted"}>
+            {rows.map((contact) => {
+              const color = contactStatusColor(contact.status, contact.status_label, contact.status_color);
+              return <tr
+                key={contact.id}
+                className={color && contactStatusNeedsLightText(color) ? "contact-list-dark-row" : undefined}
+                style={color ? { "--contact-row-color": color } as CSSProperties : undefined}
+              >
+                <td><strong>{contact.company_name || "—"}</strong></td>
+                <td>{[contact.first_name, contact.last_name].filter(Boolean).join(" ") || "—"}</td>
+                <td>{contact.phone ? <a className="contact-list-phone" href={`tel:${contact.phone}`}>{contact.phone}</a> : "—"}</td>
+                <td>{contact.region || "—"}</td>
+                <td>{contact.location || "—"}</td>
+                <td className="contact-list-status">{contact.status_label || "—"}</td>
+                <td className="contact-list-control">
+                  {canEdit ? (
+                    <form action={setContacted}>
+                      <input type="hidden" name="id" value={contact.id} />
+                      <input type="hidden" name="contacted" value={String(!contact.contacted)} />
+                      <button className="contact-toggle" type="submit" role="switch" aria-label="Contacted" aria-checked={contact.contacted} title={contact.contacted ? "Mark as not contacted" : "Mark as contacted"}>
+                        <span aria-hidden="true" />
+                      </button>
+                    </form>
+                  ) : (
+                    <button className="contact-toggle" type="button" role="switch" aria-label="Contacted" aria-checked={contact.contacted} disabled>
                       <span aria-hidden="true" />
                     </button>
-                  </form>
-                ) : (
-                  <button className="contact-toggle" type="button" role="switch" aria-label="Contacted" aria-checked={contact.contacted} disabled>
-                    <span aria-hidden="true" />
-                  </button>
-                )}
-              </td>
-              <td className="contact-list-control">
-                <ContactCommentModal contactId={contact.id} commentHtml={contactCommentHtml(contact.comment)} canEdit={canEdit} />
-              </td>
-              <td className="contact-list-control">
-                <div className="contact-list-row-actions">
-                  <Link className="contact-list-icon" href={`/contacts/${contact.id}`} aria-label="View contact" title="View"><ButtonIcon kind="eye" /></Link>
-                  {canEdit && <Link className="contact-list-icon" href={`/contacts/${contact.id}/edit`} aria-label="Edit contact" title="Edit"><ButtonIcon kind="edit" /></Link>}
-                </div>
-              </td>
-            </tr>)}
+                  )}
+                </td>
+                <td className="contact-list-control">
+                  <ContactCommentModal contactId={contact.id} commentHtml={contactCommentHtml(contact.comment)} canEdit={canEdit} />
+                </td>
+                <td className="contact-list-control">
+                  <div className="contact-list-row-actions">
+                    <Link className="contact-list-icon" href={`/contacts/${contact.id}`} aria-label="View contact" title="View"><ButtonIcon kind="eye" /></Link>
+                    {canEdit && <Link className="contact-list-icon" href={`/contacts/${contact.id}/edit`} aria-label="Edit contact" title="Edit"><ButtonIcon kind="edit" /></Link>}
+                  </div>
+                </td>
+              </tr>;
+            })}
           </tbody>
         </table>
         {rows.length === 0 && <p className="contact-empty">No contacts found.</p>}

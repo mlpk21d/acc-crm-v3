@@ -16,7 +16,9 @@ const literalSearch = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
 export async function listContacts(filters: ContactFilters, requestedPage: number) {
   const contacted = filters.contacted === "yes" ? true : filters.contacted === "no" ? false : null;
-  const result = await getDbPool().query<Contact & { total: number; page: number }>(
+  const result = await getDbPool().query<Contact & {
+    total: number; page: number; status_label: string | null; status_color: string | null;
+  }>(
     `WITH matches AS (
        SELECT id, company_name FROM public.contacts WHERE deleted_at IS NULL
          AND ($1 = '' OR company_name ILIKE '%' || $1 || '%' OR first_name ILIKE '%' || $1 || '%'
@@ -40,8 +42,10 @@ export async function listContacts(filters: ContactFilters, requestedPage: numbe
      )
      SELECT c.id, c.contact_type, c.first_name, c.last_name, c.company_name, c.email,
        c.phone, c.region, c.type, c.location, c.phone_2, c.website, c.status,
-       c.contacted, c.last_contacted_date, c.comment, stats.total, stats.page
+       c.contacted, c.last_contacted_date, c.comment, stats.total, stats.page,
+       COALESCE(setting.label, c.status) AS status_label, setting.color AS status_color
      FROM stats LEFT JOIN page_rows p ON true LEFT JOIN public.contacts c ON c.id = p.id
+     LEFT JOIN public.crm_settings_options setting ON setting.category = 'status' AND setting.value = c.status
      ORDER BY p.company_name ASC NULLS LAST, p.id ASC`,
     [literalSearch(filters.search), literalSearch(filters.company), literalSearch(filters.location),
       filters.region, filters.type, filters.status, contacted,
