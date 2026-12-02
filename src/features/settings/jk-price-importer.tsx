@@ -4,7 +4,7 @@ import {ButtonIcon} from '@/components/button-icon';
 import {importJkPriceList} from './jk-import-actions';
 import {jkPriceHeaders,jkPriceColumns,jkMaxFileBytes,parseJkPriceCsv,type JkPriceCsvRow} from './jk-price-csv';
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
-export function JkPriceImporter(){
+export function JkPriceImporter({showHeading=true}:{showHeading?:boolean}){
  const input=useRef<HTMLInputElement>(null),selection=useRef(0);
  const [file,setFile]=useState<File|null>(null);
  const [rows,setRows]=useState<JkPriceCsvRow[]>([]);
@@ -45,8 +45,8 @@ export function JkPriceImporter(){
    }catch{setError('Unable to import the price list. Please try again.');}
   });
  }
- return <section className="crm-jk-importer" aria-labelledby="jk-import-heading">
-  <h2 id="jk-import-heading" className="crm-jk-import-title"><ButtonIcon kind="cabinet"/>Import J&amp;K Price List</h2>
+ return <section className="crm-jk-importer" aria-label="Import J&K Price List">
+  {showHeading&&<h2 className="crm-jk-import-title"><ButtonIcon kind="cabinet"/>Import J&amp;K Price List</h2>}
   <div className="crm-jk-required-headers"><p>Required CSV Headers:</p><code>{jkPriceHeaders.join(', ')}</code><p>Importing will replace all existing J&amp;K price list items.</p></div>
   <input ref={input} type="file" accept=".csv,text/csv" className="crm-jk-file-input" aria-label="Upload J&K price list CSV" disabled={busy} onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value='';if(files.length)void choose(files);}}/>
   <button type="button" className={`crm-jk-dropzone${dragging?' dragging':''}`} disabled={busy} onClick={()=>input.current?.click()} onDragOver={event=>{event.preventDefault();if(!busy)setDragging(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDragging(false);}} onDrop={drop} aria-label="Click to upload or drag and drop a J&K CSV price list">

@@ -76,7 +76,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/projects/new` | `src/app/(crm)/projects/new/page.tsx` | Create project |
 | `/projects/[id]` | `src/app/(crm)/projects/[id]/page.tsx` | Project detail |
 | `/projects/[id]/edit` | `src/app/(crm)/projects/[id]/edit/page.tsx` | Edit project |
-| `/settings` | `src/app/(crm)/settings/page.tsx` | Five legacy dropdown categories and the Settings tab bar |
+| `/settings` | `src/app/(crm)/settings/page.tsx` | Legacy dropdown categories and Settings tabs, including Contacts and J&K import |
 | `/settings/invitations` | `src/app/(crm)/settings/invitations/page.tsx` | Administrator-only Signup Links tab |
 | `/sign-up` | `src/app/sign-up/page.tsx` | Public invitation-only account creation |
 | `/users` | `src/app/(crm)/users/page.tsx` | Roles-gated Users list with administrator-only Edit/Delete actions |
@@ -124,6 +124,23 @@ New profiles default to Authenticated. Contacts and Projects grants enable read 
 
 The No Answer card counts Voicemail to match the live dashboard. Dashboard reads
 and create/edit actions follow the viewer's Contacts and Projects grants.
+
+## Contacts CSV import index
+
+| Path | Purpose |
+| --- | --- |
+| `/settings?tab=import` | Contacts importer for admins with Settings and Contacts write access |
+| `/settings?tab=import&importer=jk` | Existing J&K importer, available from the same Import tab |
+| `src/features/settings/contact-importer.tsx` | Live-style file picker and drop zone, explicit import, and result feedback |
+| `src/features/contacts/import-csv.ts` | Validates the 13-column ACC export and rejects duplicate IDs |
+| `src/features/contacts/import-actions.ts` | Checks permissions, validates the original upload, and commits or rolls back the whole file |
+| `src/features/contacts/import-data.ts` | Inserts new contacts with source IDs, updates matching active contacts, and sanitizes comments |
+| `src/lib/csv-records.ts` | Quoted CSV parser shared by the Contacts and J&K importers |
+| `tests/contact-import.test.mjs` | Export-format, malformed-file, invalid-row, and duplicate-ID cases |
+
+Contacts import uses the existing schema and preserves person names and other
+fields outside the CSV on updates. Blank IDs receive new UUIDs. An ID that
+belongs to a deleted contact rejects the whole file.
 
 ## Contacts feature index
 

@@ -1,40 +1,14 @@
+import {csvRecords} from "../../lib/csv-records.ts";
+
 export const jkPriceHeaders=['series','item_code','tier','price_usd','category'] as const;
 export const jkPriceColumns=['Series','Item Code','Tier','Price','Category'] as const;
 export const jkMaxFileBytes=5*1024*1024;
 export const jkMaxRows=20000;
 export type JkPriceCsvRow=Record<(typeof jkPriceHeaders)[number],string>;
 
-// RFC 4180 fields, including escaped quotes, quoted commas/newlines, and CRLF.
-function csvRecords(source:string):{values:string[];line:number}[]{
- const text=source.replace(/^\uFEFF/,'');
- const records:{values:string[];line:number}[]=[];
- let values:string[]=[],value='',quoted=false,closed=false,line=1,startLine=1;
- function field(){values.push(value);value='';closed=false;}
- function record(){field();if(values.some(v=>v.trim()))records.push({values,line:startLine});values=[];if(records.length>jkMaxRows+1)throw new Error(`CSV may contain at most ${jkMaxRows.toLocaleString('en-US')} items.`);}
- for(let i=0;i<text.length;i++){
-  const char=text[i];
-  if(quoted){
-   if(char==='"'){if(text[i+1]==='"'){value+='"';i++;}else{quoted=false;closed=true;}}
-   else{value+=char;if(char==='\n')line++;}
-  }else if(char==='"'){
-   if(value||closed)throw new Error(`Invalid quote on CSV line ${line}.`);
-   quoted=true;
-  }else if(char===','){field();}
-  else if(char==='\r'||char==='\n'){
-   if(char==='\r'&&text[i+1]==='\n')i++;
-   record();line++;startLine=line;
-  }else{
-   if(closed){if(char===' '||char==='\t')continue;throw new Error(`Unexpected text after a quoted field on CSV line ${line}.`);}
-   value+=char;
-  }
- }
- if(quoted)throw new Error(`Unclosed quoted field starting near CSV line ${startLine}.`);
- if(value||values.length||closed)record();
- return records;
-}
 export function jkCatalogLabel(row:JkPriceCsvRow){return `${row.series} / ${row.item_code} / Tier ${row.tier}`;}
 export function parseJkPriceCsv(text:string):JkPriceCsvRow[]{
- const records=csvRecords(text);
+ const records=csvRecords(text,jkMaxRows,"items");
  if(!records.length)throw new Error('The CSV file is empty.');
  const headers=records[0].values.map(h=>h.trim().toLowerCase());
  if(new Set(headers).size!==headers.length)throw new Error('CSV headers must not be repeated.');
