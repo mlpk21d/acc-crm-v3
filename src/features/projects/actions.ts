@@ -151,6 +151,7 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
     console.error("Project save failed", error);
     return {error:"Unable to save project."};
   } finally {client.release();}
+  revalidatePath("/");
   revalidatePath("/projects");
   revalidatePath(`/projects/${saved}`);
   revalidatePath(`/projects/${saved}/edit`);
@@ -187,6 +188,7 @@ export async function deleteProject(id: string) {
   } finally {
     client.release();
   }
+  revalidatePath("/");
   revalidatePath("/projects");
   revalidatePath(`/projects/${parsed.data}`);
   revalidatePath(`/projects/${parsed.data}/edit`);

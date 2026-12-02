@@ -1,35 +1,116 @@
 "use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
 import { ButtonIcon } from "@/components/button-icon";
+import type { ContactDropdownOptions } from "./data";
+import { contactsUrl, parseContactFilters, type ContactFilters as FilterValues } from "./filter-model";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+const dropdowns = [
+  { field: "region", label: "Region", placeholder: "All regions" },
+  { field: "type", label: "Type", placeholder: "All types" },
+  { field: "status", label: "Status", placeholder: "All statuses" },
+] as const;
 
-type Filters = { search:string; region:string; type:string; status:string; contacted:string };
-type Options = { regions:string[]; types:string[]; statuses:string[] };
-export function ContactFilters({filters, options}: {filters:Filters;options:Options}) {
-  const [open,setOpen] = useState(false);
-  const count = [filters.search,filters.region,filters.type,filters.status,filters.contacted].filter(Boolean).length;
+export function ContactFilters({ filters, options }: { filters: FilterValues; options: ContactDropdownOptions }) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const dateRangeActive = Boolean(filters.from || filters.to);
+  const count = [filters.company || filters.search, filters.location, filters.region, filters.type,
+    filters.status, filters.contacted, dateRangeActive].filter(Boolean).length;
+
   useEffect(() => {
     if (!open) return;
-    function handleEscape(event: KeyboardEvent) { if (event.key === "Escape") setOpen(false); }
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
+    const drawer = dialog.current;
+    drawer?.showModal();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      drawer?.close();
+      document.body.style.overflow = overflow;
+    };
   }, [open]);
-  return <>
-    <button type="button" className="crm-filters-button" onClick={() => setOpen(true)}><ButtonIcon kind="filter" />Filters{count > 0 ? <span className="crm-filter-count">{count}</span> : null}</button>
-    {open && <div className="crm-filter-overlay">
-      <button className="crm-filter-backdrop" type="button" aria-label="Close filters" onClick={() => setOpen(false)} ><ButtonIcon kind="close" /></button>
-      <aside role="dialog" aria-modal="true" aria-labelledby="contact-filter-heading" className="crm-filter-drawer">
-        <div className="crm-filter-heading"><h2 id="contact-filter-heading">Filters</h2><button type="button" aria-label="Close filters" onClick={() => setOpen(false)}>✕<ButtonIcon kind="close" /></button></div>
-        <form method="get" action="/contacts" className="crm-filter-body">
-          <label>Search<input name="q" maxLength={100} defaultValue={filters.search} placeholder="Company or contact" /></label>
-          <label>Region<select name="region" defaultValue={filters.region}><option value="">All regions</option>{options.regions.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-          <label>Type<select name="type" defaultValue={filters.type}><option value="">All types</option>{options.types.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-          <label>Status<select name="status" defaultValue={filters.status}><option value="">All statuses</option>{options.statuses.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-          <label>Contacted<select name="contacted" defaultValue={filters.contacted}><option value="">All</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-          <div className="crm-filter-footer"><Link href="/contacts" onClick={() => setOpen(false)}>Clear all</Link><button type="submit">Apply Filters<ButtonIcon kind="filter" /></button></div>
-        </form>
-      </aside>
-    </div>}
-  </>;
+
+  function apply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    if (filters.search && fields.company.trim() === filters.search) {
+      fields.q = filters.search;
+      fields.company = "";
+    }
+    const values = parseContactFilters(fields);
+    if (values.from && values.to && values.from > values.to) {
+      setError("The end date must be on or after the start date.");
+      return;
+    }
+    dialog.current?.close();
+    router.push(contactsUrl(values));
+  }
+
+  return (
+    <>
+      <button type="button" className="crm-filters-button" aria-haspopup="dialog" onClick={() => {
+        setError("");
+        setOpen(true);
+      }}>
+        <ButtonIcon kind="filter" />Filters{count > 0 && <span className="crm-filter-count">{count}</span>}
+      </button>
+      {open && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="contact-filter-heading"
+          className="crm-filter-drawer"
+          onClose={() => setOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+        >
+          <div className="crm-filter-heading">
+            <h2 id="contact-filter-heading"><ButtonIcon kind="funnel" />Filters</h2>
+            <button type="button" aria-label="Close filters" onClick={() => dialog.current?.close()}>
+              <ButtonIcon kind="close" />
+            </button>
+          </div>
+          <form method="get" action="/contacts" className="crm-filter-form" onSubmit={apply}>
+            <div className="crm-filter-body">
+              <label>Search by Company Name<input name="company" maxLength={100} defaultValue={filters.company || filters.search} placeholder="Company name..." /></label>
+              <label>Search by Location<input name="location" maxLength={100} defaultValue={filters.location} placeholder="Location..." /></label>
+              {dropdowns.map(({ field, label, placeholder }) => (
+                <label key={field}>{label}
+                  <select name={field} defaultValue={filters[field]}>
+                    <option value="">{placeholder}</option>
+                    {filters[field] && !options[field].some(({ value }) => value === filters[field]) && (
+                      <option value={filters[field]}>{filters[field]}</option>
+                    )}
+                    {options[field].map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              ))}
+              <label>Contacted
+                <select name="contacted" defaultValue={filters.contacted}>
+                  <option value="">All</option><option value="yes">Yes</option><option value="no">No</option>
+                </select>
+              </label>
+              <fieldset className="crm-filter-date-range">
+                <legend>Contacted Date Range</legend>
+                <label>From<input name="from" type="date" defaultValue={filters.from} onChange={() => setError("")} /></label>
+                <label>To<input name="to" type="date" defaultValue={filters.to} onChange={() => setError("")} /></label>
+              </fieldset>
+              {error && <p className="contact-form-error" role="alert">{error}</p>}
+            </div>
+            <div className="crm-filter-footer">
+              <button type="button" onClick={() => {
+                dialog.current?.close();
+                router.push("/contacts");
+              }}><ButtonIcon kind="reset" />Reset</button>
+              <button type="submit"><ButtonIcon kind="filter" />Apply Filters</button>
+            </div>
+          </form>
+        </dialog>
+      )}
+    </>
+  );
 }

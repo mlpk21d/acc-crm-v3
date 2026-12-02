@@ -7,40 +7,26 @@ import { contactCommentHtml } from "@/features/contacts/comment-html";
 import { ContactCommentModal } from "@/features/contacts/contact-comment-modal";
 import { ContactFilters } from "@/features/contacts/contact-filters";
 import { getContactFilterOptions, listContacts } from "@/features/contacts/data";
+import { contactsUrl, parseContactFilters } from "@/features/contacts/filter-model";
 
-type Search = { q?: string; page?: string; region?: string; type?: string; status?: string; contacted?: string };
+type Search = Record<string, string | string[] | undefined>;
 
 export default async function ContactsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await requirePermission("contacts:read");
   const params = await searchParams;
-  const search = (params.q ?? "").slice(0, 100);
-  const region = (params.region ?? "").slice(0, 100);
-  const type = (params.type ?? "").slice(0, 100);
-  const status = (params.status ?? "").slice(0, 100);
-  const contacted = params.contacted === "yes" || params.contacted === "no" ? params.contacted : "";
-  const page = Math.max(1, Math.min(10000, Number.parseInt(params.page ?? "1", 10) || 1));
-  const [result, options] = await Promise.all([
-    listContacts({ search, region, type, status, contacted }, page),
+  const filters = parseContactFilters(params);
+  const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(String(params.page ?? "1"), 10) || 1));
+  const [{ rows, total, page, pageCount }, options] = await Promise.all([
+    listContacts(filters, requestedPage),
     getContactFilterOptions(),
   ]);
-  const { rows, hasNext } = result;
   const canEdit = can(user, "contacts:write");
-  const paginationUrl = (next: number) => {
-    const qs = new URLSearchParams();
-    if (search) qs.set("q", search);
-    if (region) qs.set("region", region);
-    if (type) qs.set("type", type);
-    if (status) qs.set("status", status);
-    if (contacted) qs.set("contacted", contacted);
-    qs.set("page", String(next));
-    return "/contacts?" + qs.toString();
-  };
 
   return (
     <section>
       <div className="page-heading">
-        <div><h1>Contacts</h1><p>Customer and business contacts</p></div>
-        <div className="crm-heading-actions"><ContactFilters filters={{search,region,type,status,contacted}} options={options} />{canEdit && <Link className="crm-create-contact" href="/contacts/new"><ButtonIcon kind="add" />New Contact</Link>}</div>
+        <div><h1>Contacts</h1><p aria-live="polite">{total} total {total === 1 ? "contact" : "contacts"}</p></div>
+        <div className="crm-heading-actions"><ContactFilters filters={filters} options={options} />{canEdit && <Link className="crm-create-contact" href="/contacts/new"><ButtonIcon kind="add" />New Contact</Link>}</div>
       </div>
       <div className="content-card contact-list-card">
         <table className="contact-table">
@@ -82,11 +68,19 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
         </table>
         {rows.length === 0 && <p className="contact-empty">No contacts found.</p>}
       </div>
-      <nav className="contact-actions contact-list-pagination" aria-label="Contacts pagination">
-        {page > 1 && <Link href={paginationUrl(page - 1)}>Previous</Link>}
-        <span>Page {page}</span>
-        {hasNext && <Link href={paginationUrl(page + 1)}>Next</Link>}
-      </nav>
+      {total > 0 && (
+        <nav className="contact-actions contact-list-pagination" aria-label="Contacts pagination">
+          <span>Page {page} of {pageCount} · {total} {total === 1 ? "contact" : "contacts"}</span>
+          <div>
+            {page > 1
+              ? <Link href={contactsUrl(filters, page - 1)}><ButtonIcon kind="back" />Previous</Link>
+              : <button type="button" disabled><ButtonIcon kind="back" />Previous</button>}
+            {page < pageCount
+              ? <Link href={contactsUrl(filters, page + 1)}>Next<ButtonIcon kind="back" className="contact-page-next" /></Link>
+              : <button type="button" disabled>Next<ButtonIcon kind="back" className="contact-page-next" /></button>}
+          </div>
+        </nav>
+      )}
     </section>
   );
 }

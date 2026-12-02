@@ -65,9 +65,9 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 
 | Route | File | Status |
 | --- | --- | --- |
-| `/` | `src/app/(crm)/page.tsx` | Scaffolded dashboard |
+| `/` | `src/app/(crm)/page.tsx` | Permission-aware Dashboard with six lead metrics, Projects, Quick Actions, and Featured Projects |
 | `/invoices` | `src/app/(crm)/invoices/page.tsx` | Scaffolded |
-| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style list, parameterized search/filter controls, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
+| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style list, functional slide-out filters, matching total, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
 | `/contacts/new` | `src/app/(crm)/contacts/new/page.tsx` | Create contact (write permission) |
 | `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail |
 | `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, with admin-only deletion |
@@ -115,11 +115,24 @@ Apply migration 0028 before opening Signup Links. Set `APP_URL` to the V3 site o
 
 New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins have module access by default, and explicit denials also apply to admins. The Roles permission stays on for admins so they can manage other accounts. Admins cannot edit or remove their own account through this screen. Apply migrations through 0032 before starting this app version. The first CRM profile is the sole Super Admin, with full access and protection against role changes, permission changes and deletion. Unchecked permissions hide sidebar links and block direct requests. Authenticated accounts cannot receive Roles, Permissions, or Settings. Admins have Permissions by default, and Super Admin alone can change that grant or assign or remove the Admin role. Admins without Permissions keep User Management access and see the Edit User page without its permission controls; the server rejects permission writes from those accounts. Roles permits eligible non-admin users to view the Users directory. Account changes, signup invitations, destructive record actions, and project financial editing require an administrator.
 
+## Dashboard feature index
+
+| Path | Purpose |
+| --- | --- |
+| `src/app/(crm)/page.tsx` | Live layout with six lead cards, Projects, Quick Actions, and Featured Projects |
+| `src/features/dashboard/data.ts` | Aggregate counts and ten most recently edited featured projects, without financial data |
+
+The No Answer card counts Voicemail to match the live dashboard. Dashboard reads
+and create/edit actions follow the viewer's Contacts and Projects grants.
+
 ## Contacts feature index
 
 | Path | Purpose |
 | --- | --- |
-| `src/features/contacts/data.ts` | Parameterized PostgreSQL contact queries and pagination |
+| `src/features/contacts/data.ts` | Parameterized filtering, matching total and pagination, and configured dropdown options with legacy values |
+| `src/features/contacts/contact-filters.tsx` | Live-style slide-out drawer with Company, Location, Region, Type, Status, Contacted, date range, Apply, and Reset |
+| `src/features/contacts/filter-model.ts` | Shared URL filter parsing and pagination links |
+| `tests/contact-filters.test.mjs` | URL round-trip, existing search links, and invalid dates |
 | `src/features/contacts/actions.ts` | Permission-checked create/update/soft-delete server actions |
 | `src/features/contacts/contact-comment-modal.tsx` | In-list Comment modal with a left-aligned editor and permission-checked save |
 | `src/features/contacts/contact-comment-editor.tsx` | Rich-text Comments field shared with the contact editor |

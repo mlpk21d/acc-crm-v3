@@ -67,6 +67,7 @@ export async function saveContact(_previous: ContactFormState, formData: FormDat
     console.error("Failed to save contact:", error);
     return { error: "Unable to save contact. Please try again.", fields: formValues() };
   }
+  revalidatePath("/");
   revalidatePath("/contacts");
   revalidatePath("/contacts/" + savedId);
   redirect("/contacts/" + savedId);
@@ -80,6 +81,7 @@ export async function deleteContact(id: string) {
     "UPDATE public.contacts SET deleted_at=now(), updated_at=now(), updated_by=$2 WHERE id=$1 AND deleted_at IS NULL",
     [parsed.data, user.id],
   );
+  revalidatePath("/");
   revalidatePath("/contacts");
   revalidatePath(`/contacts/${parsed.data}`);
   revalidatePath(`/contacts/${parsed.data}/edit`);
@@ -100,6 +102,7 @@ export async function setContacted(formData: FormData): Promise<void> {
     [contacted, user.id, parsed.data],
   );
   if (!result.rowCount) throw new Error("Contact not found.");
+  revalidatePath("/");
   revalidatePath("/contacts");
   revalidatePath("/contacts/" + parsed.data);
 }
