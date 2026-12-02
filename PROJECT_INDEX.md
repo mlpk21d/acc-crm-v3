@@ -230,10 +230,10 @@ Outstanding fidelity and functional work (do not mark complete):
 | `src/features/projects/project-form.tsx` | Shared provisional create/edit project form |
 | `src/features/projects/import-csv.ts` | Validates one project per CSV record and nested checklist, room, and J&K cabinet data |
 | `src/features/projects/import-actions.ts` | Admin-only upload, validation, and list/dashboard revalidation |
-| `src/features/projects/import-data.ts` | Atomic project and room import, source UUID deduplication, and conservative contact matching |
+| `src/features/projects/import-data.ts` | Atomic project and room import, source UUID deduplication, contact matching, and add-only Project Status setup |
 | `src/db/migrations/0034_jk_legacy_snapshot_discounts.sql` | Preserves legacy J&K discounts for displaying and re-saving imported cabinet snapshots |
 
-Run `npm run db:migrate` to apply migration 0034 before using the project importer or J&K room editor. Re-imports skip existing UUIDs, including soft-deleted projects. The importer preserves project dates, room order, pricing inputs, and J&K snapshots. It links an existing contact only when the name and any supplied phone match a single record. Standard V3 calculations determine the displayed project totals. The export retains the live list totals for reconciliation. Archived and cancelled records are available through the Projects status filter.
+Run `npm run db:migrate` to apply migration 0034 before using the project importer or J&K room editor. Re-imports skip existing UUIDs, including soft-deleted projects. Each upload adds missing Current Status and Next Step values to Settings → Project Status, including values from skipped rows. Existing settings keep their labels, colors, activation, and order. The importer preserves project dates, room order, pricing inputs, and J&K snapshots. It links an existing contact only when the name and any supplied phone match a single record. Standard V3 calculations determine the displayed project totals. The export retains the live list totals for reconciliation. Archived and cancelled records are available through the Projects status filter.
 
 ## Server/database
 

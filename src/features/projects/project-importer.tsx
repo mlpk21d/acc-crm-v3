@@ -17,6 +17,7 @@ export function ProjectImporter() {
       {result && "imported" in result && (
         <div role="status" className="crm-jk-import-success">
           <p>{result.imported} projects imported, {result.rooms} rooms, {result.configurations} J&amp;K configurations, {result.skipped} existing projects skipped.</p>
+          {!!result.statusesAdded && <p>New Project Status options added to Settings ({result.statusesAdded}).</p>}
           {!!result.unlinked && <p>{result.unlinked} projects kept the original contact details without a V3 contact link.</p>}
         </div>
       )}

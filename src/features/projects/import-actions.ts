@@ -33,5 +33,10 @@ export async function importProjects(_previous: ProjectImportResult | null, form
   }
   revalidatePath("/");
   revalidatePath("/projects");
+  if (result.statusesAdded) {
+    revalidatePath("/settings");
+    revalidatePath("/projects/new");
+    revalidatePath("/projects/[id]/edit", "page");
+  }
   return result;
 }

@@ -52,13 +52,57 @@ function projectStatus(status: string) {
   return /^cancell?ed$/i.test(status) ? "Cancelled" : status;
 }
 
+async function resolveProjectStatuses(client: PoolClient, rows: ProjectImportRow[]) {
+  // Serialize the lookup and append with other imports and Settings writes.
+  await client.query("LOCK TABLE public.crm_settings_options IN SHARE ROW EXCLUSIVE MODE");
+  const { rows: options } = await client.query<{ value: string; label: string; sort_order: number }>(`
+    SELECT value, label, sort_order FROM public.crm_settings_options
+    WHERE category = 'project_status'
+    ORDER BY active DESC, sort_order, value
+  `);
+  const exactValues = new Set(options.map(({ value }) => value));
+  const values = new Map<string, string>();
+  const labels = new Map<string, string>();
+  let sortOrder = 0;
+  for (const option of options) {
+    const valueKey = option.value.toLowerCase();
+    const labelKey = option.label.toLowerCase();
+    if (!values.has(valueKey)) values.set(valueKey, option.value);
+    if (!labels.has(labelKey)) labels.set(labelKey, option.value);
+    sortOrder = Math.max(sortOrder, option.sort_order);
+  }
+
+  const missing: { value: string; sort_order: number }[] = [];
+  function resolve(input: string) {
+    const name = projectStatus(input);
+    if (!name || exactValues.has(name)) return name;
+    const key = name.toLowerCase();
+    const existing = values.get(key) ?? labels.get(key);
+    if (existing !== undefined) return existing;
+    missing.push({ value: name, sort_order: ++sortOrder });
+    values.set(key, name);
+    return name;
+  }
+
+  const resolved = rows.map((row) => ({ ...row, status: resolve(row.status), next_step: resolve(row.next_step) }));
+  if (missing.length) {
+    await client.query(`
+      INSERT INTO public.crm_settings_options (category, value, label, color, sort_order)
+      SELECT 'project_status', value, value, '#e5e7eb', sort_order
+      FROM jsonb_to_recordset($1::jsonb) AS options(value text, sort_order integer)
+    `, [JSON.stringify(missing)]);
+  }
+  return { resolved, statusesAdded: missing.length };
+}
+
 export async function persistImportedProjects(rows: ProjectImportRow[], actorId: string, canReadContacts: boolean) {
   const result = { imported: 0, skipped: 0, rooms: 0, configurations: 0, unlinked: 0 };
   const client = await getDbPool().connect();
   try {
     await client.query("BEGIN");
+    const { resolved, statusesAdded } = await resolveProjectStatuses(client, rows);
     // Consistent lock order for concurrent files with overlapping source IDs.
-    const ordered = [...rows].sort((a, b) => a.source_id.localeCompare(b.source_id));
+    const ordered = resolved.sort((a, b) => a.source_id.localeCompare(b.source_id));
     for (const row of ordered) {
       const id = row.source_id;
       const inserted = await client.query(`
@@ -67,7 +111,7 @@ export async function persistImportedProjects(rows: ProjectImportRow[], actorId:
           official_start_date, install_date, notes, featured, created_by, updated_by)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)
         ON CONFLICT (id) DO NOTHING
-      `, [id, row.name, projectStatus(row.status), projectStatus(row.next_step) || null, row.project_address || null,
+      `, [id, row.name, row.status, row.next_step || null, row.project_address || null,
         row.project_designer || null, row.project_contact_name || null, row.project_contact_phone || null,
         row.sample_signoff_status || null, row.order_by_date || null, row.official_start_date || null,
         row.install_date || null, row.notes || null, row.featured, actorId]);
@@ -106,7 +150,7 @@ export async function persistImportedProjects(rows: ProjectImportRow[], actorId:
       result.imported++;
     }
     await client.query("COMMIT");
-    return result;
+    return { ...result, statusesAdded };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
