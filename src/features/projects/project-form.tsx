@@ -1,10 +1,11 @@
 "use client";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { ProjectRecordInfo } from "./project-record-info";
 import { ButtonIcon } from "@/components/button-icon";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useActionState, useState } from "react";
-import { saveProject } from "@/features/projects/actions";
+import { deleteProject, saveProject } from "@/features/projects/actions";
 import type { Project } from "@/features/projects/data";
 import { ProjectContactPicker } from "@/features/projects/project-contact-picker";
 const checklistFields=["drawing_approved","appliance_specs","ceiling_height","floor_thickness","hardware","door_styles","finishes"] as const;
@@ -13,9 +14,9 @@ const checklistLabels:Record<(typeof checklistFields)[number],string>={
  drawing_approved:"Drawing Approved",appliance_specs:"Appliance Specs",ceiling_height:"Ceiling Height",
  floor_thickness:"Floor Thickness",hardware:"Hardware",door_styles:"Door Styles",finishes:"Finishes"
 };
-export function ProjectForm({project,contacts,statuses,financialPanel,initialRoomsPanel}:{
+export function ProjectForm({project,contacts,statuses,financialPanel,initialRoomsPanel,canDelete=false}:{
  project?:Project;contacts?:{id:string;label:string;phone:string|null;company:string|null}[];
- statuses:{value:string;label:string;color:string|null}[]; financialPanel?:ReactNode; initialRoomsPanel?:ReactNode;
+ statuses:{value:string;label:string;color:string|null}[]; financialPanel?:ReactNode; initialRoomsPanel?:ReactNode; canDelete?:boolean;
 }) {
  const [state,action,pending]=useActionState(saveProject,{error:null});
  const [values,setValues]=useState({status:project?.status??"",next_step:project?.next_step??""});
@@ -59,6 +60,6 @@ export function ProjectForm({project,contacts,statuses,financialPanel,initialRoo
   {initialRoomsPanel}
   {project&&<ProjectRecordInfo key={`${project.created_at}-${project.updated_at}`} created={project.created_at} updated={project.updated_at} editable/>}
   {custom&&<div className="crm-room-modal-layer"><button type="button" className="crm-room-modal-backdrop" aria-label="Close custom value dialog" onClick={()=>setCustom(null)}><ButtonIcon kind="close" /></button><div role="dialog" aria-modal="true" aria-labelledby="crm-custom-value-title" className="crm-room-modal crm-project-custom-modal"><div className="crm-room-modal-title"><h2 id="crm-custom-value-title">Add Custom {custom==="status"?"Project Status":"Next Step"}</h2><button type="button" onClick={()=>setCustom(null)} aria-label="Close"><ButtonIcon kind="close" /></button></div><div className="crm-project-custom-body"><label>{custom==="status"?"Project Status":"Next Step"}<input autoFocus maxLength={100} value={customValue} onChange={e=>setCustomValue(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();applyCustom();}if(e.key==="Escape")setCustom(null);}}/></label><div className="crm-room-modal-actions"><button type="button" onClick={()=>setCustom(null)}>Cancel<ButtonIcon kind="close" /></button><button type="button" disabled={!customValue.trim()} onClick={applyCustom}>Add Custom<ButtonIcon kind="add" /></button></div></div></div></div>}
-  <div className="contact-actions crm-project-form-actions"><Link href={project?`/projects/${project.id}`:"/projects"}><ButtonIcon kind="close"/>Cancel</Link><button form="crm-project-core-form" disabled={pending} type="submit">{pending?"Saving…":project?"Save Changes":"Create Project"}<ButtonIcon kind="save" /></button></div>
+  <div className="contact-actions crm-project-form-actions">{project && canDelete && <DeleteRecordButton id={project.id} label="Delete Project" action={deleteProject} returnTo="/projects" confirmation="Delete this project from the active project list?" disabled={pending} />}<Link href={project?`/projects/${project.id}`:"/projects"}><ButtonIcon kind="close"/>Cancel</Link><button form="crm-project-core-form" disabled={pending} type="submit">{pending?"Saving…":project?"Save Changes":"Create Project"}<ButtonIcon kind="save" /></button></div>
  </div>;
 }

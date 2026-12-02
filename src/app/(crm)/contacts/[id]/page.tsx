@@ -5,7 +5,6 @@ import { requirePermission } from "@/features/auth/session";
 import { can } from "@/features/auth/permissions";
 import { contactCommentHtml } from "@/features/contacts/comment-html";
 import { getContact } from "@/features/contacts/data";
-import { DeleteContactForm } from "@/features/contacts/delete-contact-form";
 
 export default async function ContactDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission("contacts:read");
@@ -31,8 +30,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
       </div>
       <div className="contact-actions">
         <Link href="/contacts">Back to contacts</Link>
-        {can(user, "contacts:write") && <><Link href={`/contacts/${id}/edit`}>Edit</Link>
-          <DeleteContactForm id={id} /></>}
+        {can(user, "contacts:write") && <Link href={`/contacts/${id}/edit`}>Edit</Link>}
       </div>
     </section>
   );

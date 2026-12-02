@@ -7,7 +7,7 @@ import { ContactForm } from "@/features/contacts/contact-form";
 import { getContact, getContactDropdownOptions } from "@/features/contacts/data";
 
 export default async function EditContactPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("contacts:write");
+  const user = await requirePermission("contacts:write");
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [contact, options] = await Promise.all([getContact(id), getContactDropdownOptions()]);
@@ -20,7 +20,7 @@ export default async function EditContactPage({ params }: { params: Promise<{ id
           <h1>Edit Contact</h1>
         </div>
       </div>
-      <ContactForm key={contact.id} contact={contact} options={options} commentHtml={contactCommentHtml(contact.comment)} />
+      <ContactForm key={contact.id} contact={contact} options={options} canDelete={user.role === "admin"} commentHtml={contactCommentHtml(contact.comment)} />
     </section>
   );
 }

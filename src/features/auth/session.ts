@@ -53,3 +53,9 @@ export async function requirePermission(permission: CrmPermission): Promise<Curr
   if (!can(user, permission)) redirect("/forbidden");
   return user;
 }
+
+export async function requireAdmin(): Promise<CurrentCrmUser> {
+  const user = await requireCrmUser();
+  if (user.role !== "admin") redirect("/forbidden");
+  return user;
+}

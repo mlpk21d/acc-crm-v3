@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requirePermission } from "@/features/auth/session";
+import { requireAdmin, requirePermission } from "@/features/auth/session";
 import { getDbPool } from "@/lib/db";
 import { parseProjectRecordDates } from "./record-info-validation";
 import { parseProjectForm } from "@/features/projects/validation";
@@ -155,4 +155,40 @@ export async function saveProject(_state: ProjectFormState, form: FormData): Pro
   revalidatePath(`/projects/${saved}`);
   revalidatePath(`/projects/${saved}/edit`);
   redirect("/projects/"+saved);
+}
+
+export async function deleteProject(id: string) {
+  const admin = await requireAdmin();
+  const parsed = z.uuid().safeParse(id);
+  if (!parsed.success) return { error: "Invalid project identifier." };
+  const client = await getDbPool().connect();
+  try {
+    await client.query("BEGIN");
+    // Proposal saves take a shared lock on the project before attaching records.
+    const project = await client.query(
+      "SELECT id FROM public.projects WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",
+      [parsed.data],
+    );
+    if (project.rowCount) {
+      const proposals = await client.query("SELECT 1 FROM public.proposals WHERE project_id=$1 LIMIT 1", [parsed.data]);
+      if (proposals.rowCount) {
+        await client.query("ROLLBACK");
+        return { error: "Delete the proposals linked to this project first." };
+      }
+      await client.query(
+        "UPDATE public.projects SET deleted_at=now(), updated_at=now(), updated_by=$2 WHERE id=$1",
+        [parsed.data, admin.id],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  revalidatePath("/projects");
+  revalidatePath(`/projects/${parsed.data}`);
+  revalidatePath(`/projects/${parsed.data}/edit`);
+  return { error: null };
 }

@@ -69,8 +69,8 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/invoices` | `src/app/(crm)/invoices/page.tsx` | Scaffolded |
 | `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style list, parameterized search/filter controls, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
 | `/contacts/new` | `src/app/(crm)/contacts/new/page.tsx` | Create contact (write permission) |
-| `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail + soft-delete |
-| `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, including Comments and contacted details |
+| `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail |
+| `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, with admin-only deletion |
 | `/projects` | `src/app/(crm)/projects/page.tsx` | Searchable paginated list |
 | `/vendors` | `src/app/(crm)/vendors/page.tsx` | Placeholder page; sidebar entry directly below Projects, available with projects:read |
 | `/projects/new` | `src/app/(crm)/projects/new/page.tsx` | Create project |
@@ -125,7 +125,7 @@ New profiles default to Authenticated. Contacts and Projects grants enable read 
 | `src/features/contacts/validation.ts` | Shared strict Zod contact parsing and UUID checks |
 | `tests/contact-validation.test.mjs` | Unit coverage for contact validation and normalization |
 | `src/features/contacts/contact-form.tsx` | Three-section legacy-style Company / Person & Contact / Sales Notes form with `useActionState`; only currently persisted V3 fields exposed |
-| `src/features/contacts/delete-contact-form.tsx` | Confirmation before soft-delete submission |
+| `src/components/delete-record-button.tsx` | Confirmed admin deletion from Contact, Project, Proposal, and Door Order editors |
 | `tests/integration/contact-db.test.mjs` | Transactional PostgreSQL insert/update/delete and constraint tests (rolled back) |
 
 Contacts validation now rejects missing submitted fields and normalizes country code. Form errors are rendered inline and deletion requires confirmation. Unit and database integration tests added (`npm run test:integration`; local DB required). Contacts has not been build-tested or browser-tested against the local PostgreSQL instance. The form now follows the original repository's three-column grouping. Legacy Region, Type, Location, Secondary Phone, Website, Status and plain-text Comments fields are supported in source code, conditional on migration 0004. Legacy Contacted toggle, contact timestamp, Settings-managed options, rich-text comment editor and field semantics are still outstanding. Form fidelity is incomplete; screenshot-by-screenshot browser validation remains outstanding. List search uses case-insensitive partial matches; pagination is 25 rows per page. No database schema migration was required.
@@ -1144,3 +1144,14 @@ The room delete action reports the proposal image foreign-key restriction in
 the confirmation dialog and preserves the room and images. To delete the room,
 an administrator can reassign or remove the images and save the affected
 proposals first. The existing proposal media room index supports the constraint.
+
+## Admin record deletion
+
+| Editor | Delete behavior |
+| --- | --- |
+| Contact edit | Soft-deletes the contact and returns to Contacts |
+| Project edit | Soft-deletes the project and returns to Projects. Linked proposals must be deleted first. |
+| Proposal edit | Deletes the proposal and its uploaded images and returns to Proposals |
+| Door Order review | Deletes the saved order and returns to Door Orders |
+
+Every delete action checks the administrator role on the server.

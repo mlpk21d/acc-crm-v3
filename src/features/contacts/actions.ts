@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requirePermission } from "@/features/auth/session";
+import { requireAdmin, requirePermission } from "@/features/auth/session";
 import { getDbPool } from "@/lib/db";
 
 import { contactCommentSchema, contactEditFields, contactFields as fields, parseContactEditForm, parseContactForm, parseContactId } from "@/features/contacts/validation";
@@ -72,17 +72,18 @@ export async function saveContact(_previous: ContactFormState, formData: FormDat
   redirect("/contacts/" + savedId);
 }
 
-export async function deleteContact(formData: FormData) {
-  const user = await requirePermission("contacts:write");
-  const parsed = parseContactId(formData.get("id"));
-  if (!parsed.success) throw new Error("Invalid contact identifier.");
-  const id = parsed.data;
+export async function deleteContact(id: string) {
+  const user = await requireAdmin();
+  const parsed = parseContactId(id);
+  if (!parsed.success) return { error: "Invalid contact identifier." };
   await getDbPool().query(
     "UPDATE public.contacts SET deleted_at=now(), updated_at=now(), updated_by=$2 WHERE id=$1 AND deleted_at IS NULL",
-    [id, user.id],
+    [parsed.data, user.id],
   );
   revalidatePath("/contacts");
-  redirect("/contacts");
+  revalidatePath(`/contacts/${parsed.data}`);
+  revalidatePath(`/contacts/${parsed.data}/edit`);
+  return { error: null };
 }
 
 export async function setContacted(formData: FormData): Promise<void> {

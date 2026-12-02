@@ -1,12 +1,13 @@
 'use client';
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import Link from 'next/link';
 import Image from 'next/image';
 import {useActionState,useEffect,useRef,useState} from 'react';
 import {ButtonIcon} from '@/components/button-icon';
-import {saveProposal} from './actions';
+import {deleteProposal,saveProposal} from './actions';
 import {depositAmount,depositPercentages,money,maxAdditionalNotesLength,maxImageBytes,maxMediaBytes,type Proposal,type ProposalProject,type ProposalMedia} from './model';
 type MediaItem=ProposalMedia&{file?:File;preview?:string};
-export function ProposalForm({proposal,initialProject,initialMedia=[]}:{proposal?:Proposal;initialProject?:ProposalProject;initialMedia?:ProposalMedia[]}) {
+export function ProposalForm({proposal,initialProject,initialMedia=[],canDelete=false}:{proposal?:Proposal;initialProject?:ProposalProject;initialMedia?:ProposalMedia[];canDelete?:boolean}) {
  const [project,setProject]=useState(initialProject);
  const [percentage,setPercentage]=useState(proposal?.deposit_percentage??50);
  const [additionalNotes,setAdditionalNotes]=useState(proposal?.additional_notes??'');
@@ -82,7 +83,7 @@ export function ProposalForm({proposal,initialProject,initialMedia=[]}:{proposal
      <div className="proposal-actions"><button type="button" className="proposal-button" disabled={index===0} onClick={()=>move(index,-1)}><ButtonIcon kind="up"/>Up</button><button type="button" className="proposal-button" disabled={index===media.length-1} onClick={()=>move(index,1)}><ButtonIcon kind="down"/>Down</button><button type="button" className="proposal-button" onClick={()=>{if(m.preview){URL.revokeObjectURL(m.preview);urls.current.delete(m.preview);}setMedia(previous=>previous.filter(item=>item.id!==m.id));}}><ButtonIcon kind="delete"/>Remove</button></div>
     </li>)}</ol>
    </section>
-   <div className="proposal-actions proposal-save"><Link className="proposal-button" href={proposal?`/proposals/${proposal.id}`:'/proposals'}><ButtonIcon kind="close"/>Cancel</Link><button className="proposal-button proposal-primary" disabled={!project||loading} type="submit"><ButtonIcon kind="save"/>{pending?'Saving…':'Save Proposal'}</button></div>
+   <div className="proposal-actions proposal-save">{proposal && canDelete && <DeleteRecordButton id={proposal.id} label="Delete Proposal" action={deleteProposal} returnTo="/proposals" confirmation="Permanently delete this proposal and all of its uploaded images?" disabled={pending} />}<Link className="proposal-button" href={proposal?`/proposals/${proposal.id}`:'/proposals'}><ButtonIcon kind="close"/>Cancel</Link><button className="proposal-button proposal-primary" disabled={!project||loading} type="submit"><ButtonIcon kind="save"/>{pending?'Saving…':'Save Proposal'}</button></div>
   </fieldset>
   {(error||state.error)&&<p role="alert" className="contact-form-error">{error||state.error}</p>}
   <dialog ref={dialog} className="proposal-project-dialog" onCancel={close} onClose={()=>setOpen(false)}>

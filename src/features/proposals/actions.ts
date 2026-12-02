@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
 import {optimizeProposalImage} from './optimize-image';
-import {requirePermission} from '@/features/auth/session';
+import {requireAdmin,requirePermission} from '@/features/auth/session';
 import {getDbPool} from '@/lib/db';
 import {depositPercentages,maxAdditionalNotesLength,maxImageBytes,maxMediaBytes} from './model';
 import {mediaSchema} from './media-validation';
@@ -57,4 +57,15 @@ export async function saveProposal(_state:{error:string|null},form:FormData):Pro
  finally{client.release();}
  revalidatePath('/proposals');revalidatePath(`/proposals/${saved}`);revalidatePath(`/proposals/${saved}/edit`);
  redirect(`/proposals/${saved}`);
+}
+
+export async function deleteProposal(id: string) {
+  await requireAdmin();
+  const parsed = z.uuid().safeParse(id);
+  if (!parsed.success) return { error: "Invalid proposal identifier." };
+  await getDbPool().query("DELETE FROM public.proposals WHERE id=$1", [parsed.data]);
+  revalidatePath("/proposals");
+  revalidatePath(`/proposals/${parsed.data}`);
+  revalidatePath(`/proposals/${parsed.data}/edit`);
+  return { error: null };
 }

@@ -1,9 +1,10 @@
 "use client";
+import { DeleteRecordButton } from "@/components/delete-record-button";
 import { ButtonIcon } from "@/components/button-icon";
 
 import Link from "next/link";
 import { useActionState, useState, useSyncExternalStore } from "react";
-import { saveContact, type ContactFormState } from "@/features/contacts/actions";
+import { deleteContact, saveContact, type ContactFormState } from "@/features/contacts/actions";
 import type { Contact, ContactDropdownOptions } from "@/features/contacts/data";
 
 import { ContactCommentEditor } from "./contact-comment-editor";
@@ -18,7 +19,7 @@ function dateTimeInputValue(value: string, browser: boolean) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
-export function ContactForm({ contact, options, commentHtml = "" }: { contact?: Contact; options: ContactDropdownOptions; commentHtml?: string }) {
+export function ContactForm({ contact, options, commentHtml = "", canDelete = false }: { contact?: Contact; options: ContactDropdownOptions; commentHtml?: string; canDelete?: boolean }) {
   const [state, action, pending] = useActionState(saveContact, initialState);
   const [contacted, setContacted] = useState(contact?.contacted ?? false);
   const [lastContacted, setLastContacted] = useState(
@@ -116,6 +117,10 @@ export function ContactForm({ contact, options, commentHtml = "" }: { contact?: 
           <div className="contact-actions">
             <button type="submit" disabled={pending}><ButtonIcon kind="save" />{pending ? "Saving…" : contact ? "Save Changes" : "Create Contact"}</button>
             <Link href="/contacts"><ButtonIcon kind="close" />Cancel</Link>
+            {contact && canDelete && (
+              <DeleteRecordButton id={contact.id} label="Delete Contact" action={deleteContact} returnTo="/contacts"
+                confirmation="Delete this contact from the active contact list?" disabled={pending} />
+            )}
           </div>
         </section>
       </div>
