@@ -28,7 +28,7 @@ export function ContactForm({ contact, options, commentHtml = "" }: { contact?: 
   const value = (key: keyof Contact) =>
     state.error && key in state.fields
       ? state.fields[key]
-      : String(contact?.[key] ?? (key === "country_code" ? "US" : ""));
+      : String(contact?.[key] ?? "");
 
   const input = (key: keyof Contact, label: string, maxLength: number, type = "text", placeholder?: string) => (
     <label key={key}>{label}
@@ -39,7 +39,6 @@ export function ContactForm({ contact, options, commentHtml = "" }: { contact?: 
         placeholder={placeholder}
         defaultValue={value(key)}
         key={key + value(key)}
-        required={key === "country_code"}
       />
     </label>
   );
@@ -70,16 +69,6 @@ export function ContactForm({ contact, options, commentHtml = "" }: { contact?: 
           {choice("region", "Region")}
           {contact && choice("type", "Type")}
           {choice("status", "Status")}
-          {!contact && (
-            <>
-              {input("address_line_1", "Address Line 1", 200)}
-              {input("address_line_2", "Address Line 2", 200)}
-              {input("city", "City", 100)}
-              {input("state_region", "State / Region", 100)}
-              {input("postal_code", "Postal Code", 30)}
-              {input("country_code", "Country Code", 2)}
-            </>
-          )}
         </section>
 
         <section className="crm-form-panel" aria-labelledby="person-heading">
@@ -87,7 +76,6 @@ export function ContactForm({ contact, options, commentHtml = "" }: { contact?: 
           {input("first_name", "First Name", 150)}
           {input("last_name", "Last Name", 150)}
           {input("phone", "Phone", 50, "tel")}
-          {!contact && input("mobile_phone", "Mobile Phone", 50, "tel")}
           {input("phone_2", "Secondary Phone", 50, "tel")}
           {input("email", "Email", 254, "email")}
           {input("website", "Website", 200, "url", contact ? "https://" : undefined)}
@@ -95,11 +83,6 @@ export function ContactForm({ contact, options, commentHtml = "" }: { contact?: 
 
         <section className="crm-form-panel crm-form-panel--notes" aria-labelledby="notes-heading">
           <h2 id="notes-heading">Sales Notes</h2>
-          {!contact && (
-            <label>Notes
-              <textarea name="notes" rows={8} maxLength={10000} key={value("notes")} defaultValue={value("notes")} />
-            </label>
-          )}
           <div className="contact-comment-field">
             <span>Comments</span>
             <ContactCommentEditor id="contact-comment" initialHtml={commentHtml} placeholder={contact ? "Add notes about this contact..." : undefined} />

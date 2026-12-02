@@ -1,0 +1,9 @@
+ALTER TABLE public.contacts
+  DROP COLUMN address_line_1,
+  DROP COLUMN address_line_2,
+  DROP COLUMN city,
+  DROP COLUMN state_region,
+  DROP COLUMN postal_code,
+  DROP COLUMN country_code,
+  DROP COLUMN mobile_phone,
+  DROP COLUMN notes;

@@ -51,7 +51,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
               <td>{[contact.first_name, contact.last_name].filter(Boolean).join(" ") || "—"}</td>
               <td>{contact.phone ? <a href={`tel:${contact.phone}`}>{contact.phone}</a> : "—"}</td>
               <td>{contact.region || "—"}</td>
-              <td>{contact.location || [contact.city, contact.state_region].filter(Boolean).join(", ") || "—"}</td>
+              <td>{contact.location || "—"}</td>
               <td><span className="contact-type-badge">{contact.status || "—"}</span></td>
               <td className="contact-list-control">
                 {canEdit ? (

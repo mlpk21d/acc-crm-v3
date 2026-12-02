@@ -119,6 +119,7 @@ New profiles default to Authenticated. Contacts and Projects grants enable read 
 | `src/features/contacts/contact-comment-modal.tsx` | In-list Comment modal with a left-aligned editor and permission-checked save |
 | `src/features/contacts/contact-comment-editor.tsx` | Rich-text Comments field shared with the contact editor |
 | `src/features/contacts/comment-html.ts` | Allowed formatting and safe rendering for rich and legacy plain-text comments |
+| `src/db/migrations/0029_drop_unused_contact_fields.sql` | Removes retired address components, mobile phone, and separate Notes from contacts |
 | `src/features/contacts/validation.ts` | Shared strict Zod contact parsing and UUID checks |
 | `tests/contact-validation.test.mjs` | Unit coverage for contact validation and normalization |
 | `src/features/contacts/contact-form.tsx` | Three-section legacy-style Company / Person & Contact / Sales Notes form with `useActionState`; only currently persisted V3 fields exposed |

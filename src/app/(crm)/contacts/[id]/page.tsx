@@ -20,9 +20,8 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
       <div className="page-heading"><div><h1>{name}</h1><p>{contact.company_name}</p></div></div>
       <div className="content-card">
         <p>Email: {contact.email || "—"}</p><p>Phone: {contact.phone || "—"}</p>
-        <p>Mobile: {contact.mobile_phone || "—"}</p>
-        <p>Address: {[contact.address_line_1, contact.address_line_2, contact.city, contact.state_region, contact.postal_code].filter(Boolean).join(", ") || "—"}</p>
-        <p>Notes: {contact.notes || "—"}</p>
+        <p>Secondary Phone: {contact.phone_2 || "—"}</p>
+        <p>Location: {contact.location || "—"}</p>
         {commentHtml && (
           <div id="contact-comment">
             <p>Comments</p>

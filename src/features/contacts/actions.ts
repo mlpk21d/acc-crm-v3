@@ -52,7 +52,7 @@ export async function saveContact(_previous: ContactFormState, formData: FormDat
       if (!parsed.success) return { error: parsed.error.issues.map((issue) => issue.message).join(". "), fields: formValues() };
       const values = { ...parsed.data, comment: sanitizeContactComment(parsed.data.comment) };
       const nullable = fields.map((field) =>
-        field === "contact_type" || field === "country_code" ? values[field] : values[field] || null,
+        values[field] || null,
       );
       const quoted = fields.map((field) => `"${field}"`);
       const valuesSql = fields.map((_, index) => `$${index + 1}`).join(", ");
