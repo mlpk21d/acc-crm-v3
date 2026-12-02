@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/features/auth/session";
 import { getDbPool } from "@/lib/db";
 
-import { contactFields as fields, parseContactForm, parseContactId } from "@/features/contacts/validation";
+import { contactCommentSchema, contactFields as fields, parseContactForm, parseContactId } from "@/features/contacts/validation";
+
+import { sanitizeContactComment } from "@/features/contacts/comment-html";
 
 export type ContactFormState = {
   error: string | null;
@@ -23,7 +25,7 @@ export async function saveContact(_previous: ContactFormState, formData: FormDat
       fields: Object.fromEntries(fields.map((field) => [field, String(formData.get(field) ?? "")])),
     };
   }
-  const values = result.data;
+  const values = { ...result.data, comment: sanitizeContactComment(result.data.comment) };
   const idInput = formData.get("id");
   const validId = parseContactId(idInput);
   const id = validId.success ? String(idInput) : null;
@@ -91,4 +93,25 @@ export async function setContacted(formData: FormData): Promise<void> {
   if (!result.rowCount) throw new Error("Contact not found.");
   revalidatePath("/contacts");
   revalidatePath("/contacts/" + parsed.data);
+}
+
+export async function saveContactComment(formData: FormData) {
+  const user = await requirePermission("contacts:write");
+  const id = parseContactId(formData.get("id"));
+  if (!id.success) return { error: "Invalid contact identifier." };
+  const comment = contactCommentSchema.safeParse(formData.get("comment"));
+  if (!comment.success) return { error: "Enter a comment of 10,000 characters or fewer." };
+
+  const result = await getDbPool().query(
+    `UPDATE public.contacts
+     SET comment=$1, updated_by=$2, updated_at=now()
+     WHERE id=$3 AND deleted_at IS NULL RETURNING id`,
+    [sanitizeContactComment(comment.data) || null, user.id, id.data],
+  );
+  if (!result.rowCount) return { error: "This contact is no longer available." };
+
+  revalidatePath("/contacts");
+  revalidatePath(`/contacts/${id.data}`);
+  revalidatePath(`/contacts/${id.data}/edit`);
+  return { error: null };
 }

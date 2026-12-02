@@ -3,6 +3,8 @@ import Link from "next/link";
 import { can } from "@/features/auth/permissions";
 import { requirePermission } from "@/features/auth/session";
 import { setContacted } from "@/features/contacts/actions";
+import { contactCommentHtml } from "@/features/contacts/comment-html";
+import { ContactCommentModal } from "@/features/contacts/contact-comment-modal";
 import { ContactFilters } from "@/features/contacts/contact-filters";
 import { getContactFilterOptions, listContacts } from "@/features/contacts/data";
 
@@ -67,11 +69,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
                 )}
               </td>
               <td className="contact-list-control">
-                {contact.comment ? (
-                  <Link className="contact-list-icon" href={`/contacts/${contact.id}#contact-comment`} aria-label="View comment" title="View comment"><ButtonIcon kind="comment" /></Link>
-                ) : canEdit ? (
-                  <Link className="contact-list-icon contact-list-icon--muted" href={`/contacts/${contact.id}/edit#contact-comment`} aria-label="Add comment" title="Add comment"><ButtonIcon kind="comment" /></Link>
-                ) : "—"}
+                <ContactCommentModal contactId={contact.id} commentHtml={contactCommentHtml(contact.comment)} canEdit={canEdit} />
               </td>
               <td className="contact-list-control">
                 <div className="contact-list-row-actions">

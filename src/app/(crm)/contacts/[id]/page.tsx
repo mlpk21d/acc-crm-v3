@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { requirePermission } from "@/features/auth/session";
 import { can } from "@/features/auth/permissions";
+import { contactCommentHtml } from "@/features/contacts/comment-html";
 import { getContact } from "@/features/contacts/data";
 import { DeleteContactForm } from "@/features/contacts/delete-contact-form";
 
@@ -12,6 +13,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const contact = await getContact(id);
   if (!contact) notFound();
+  const commentHtml = contactCommentHtml(contact.comment);
   const name = [contact.first_name, contact.last_name].filter(Boolean).join(" ") || contact.company_name || "Contact";
   return (
     <section>
@@ -21,7 +23,12 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
         <p>Mobile: {contact.mobile_phone || "—"}</p>
         <p>Address: {[contact.address_line_1, contact.address_line_2, contact.city, contact.state_region, contact.postal_code].filter(Boolean).join(", ") || "—"}</p>
         <p>Notes: {contact.notes || "—"}</p>
-        {contact.comment && <p id="contact-comment" className="contact-detail-comment">Comments: {contact.comment}</p>}
+        {commentHtml && (
+          <div id="contact-comment">
+            <p>Comments</p>
+            <div className="contact-comment-copy" dangerouslySetInnerHTML={{ __html: commentHtml }} />
+          </div>
+        )}
       </div>
       <div className="contact-actions">
         <Link href="/contacts">Back to contacts</Link>

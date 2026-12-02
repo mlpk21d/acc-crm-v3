@@ -6,9 +6,11 @@ import { useActionState } from "react";
 import { saveContact, type ContactFormState } from "@/features/contacts/actions";
 import type { Contact, ContactDropdownOptions } from "@/features/contacts/data";
 
+import { ContactCommentEditor } from "./contact-comment-editor";
+
 const initialState: ContactFormState = { error: null, fields: {} };
 
-export function ContactForm({ contact, options }: { contact?: Contact; options: ContactDropdownOptions }) {
+export function ContactForm({ contact, options, commentHtml = "" }: { contact?: Contact; options: ContactDropdownOptions; commentHtml?: string }) {
   const [state, action, pending] = useActionState(saveContact, initialState);
   const value = (key: keyof Contact) =>
     state.error && key in state.fields
@@ -77,9 +79,10 @@ export function ContactForm({ contact, options }: { contact?: Contact; options: 
           <label>Notes
             <textarea name="notes" rows={8} maxLength={10000} key={value("notes")} defaultValue={value("notes")} />
           </label>
-          <label>Comments
-            <textarea id="contact-comment" name="comment" rows={5} maxLength={10000} key={value("comment")} defaultValue={value("comment")} />
-          </label>
+          <div className="contact-comment-field">
+            <span>Comments</span>
+            <ContactCommentEditor id="contact-comment" initialHtml={commentHtml} />
+          </div>
           <div className="contact-actions">
             <button type="submit" disabled={pending}>{pending ? "Saving…" : contact ? "Save Changes" : "Create Contact"}<ButtonIcon kind="save" /></button>
             <Link href="/contacts">Cancel</Link>

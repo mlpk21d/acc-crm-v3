@@ -67,7 +67,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | --- | --- | --- |
 | `/` | `src/app/(crm)/page.tsx` | Scaffolded dashboard |
 | `/invoices` | `src/app/(crm)/invoices/page.tsx` | Scaffolded |
-| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style list, parameterized search/filter controls, 15-row pagination, live-style Contacted switch and Comment/View/Edit icons |
+| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style list, parameterized search/filter controls, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
 | `/contacts/new` | `src/app/(crm)/contacts/new/page.tsx` | Create contact (write permission) |
 | `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail + soft-delete |
 | `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Update contact |
@@ -116,6 +116,9 @@ New profiles default to Authenticated. Contacts and Projects grants enable read 
 | --- | --- |
 | `src/features/contacts/data.ts` | Parameterized PostgreSQL contact queries and pagination |
 | `src/features/contacts/actions.ts` | Permission-checked create/update/soft-delete server actions |
+| `src/features/contacts/contact-comment-modal.tsx` | In-list Comment modal with a permission-checked save |
+| `src/features/contacts/contact-comment-editor.tsx` | Rich-text Comments field shared with the contact editor |
+| `src/features/contacts/comment-html.ts` | Allowed formatting and safe rendering for rich and legacy plain-text comments |
 | `src/features/contacts/validation.ts` | Shared strict Zod contact parsing and UUID checks |
 | `tests/contact-validation.test.mjs` | Unit coverage for contact validation and normalization |
 | `src/features/contacts/contact-form.tsx` | Three-section legacy-style Company / Person & Contact / Sales Notes form with `useActionState`; only currently persisted V3 fields exposed |

@@ -122,7 +122,6 @@ a { color: inherit; text-decoration: none; }
 .contact-list-icon--muted { color: #9ca3af; }
 .contact-list-icon:hover, .contact-list-icon:focus-visible { background: #f3f4f6; color: var(--text); }
 .contact-list-icon svg, .crm-heading-actions svg { margin-inline-start: 0 !important; }
-.contact-detail-comment { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .contact-toggle, .contact-toggle span { transition: none; } }
 .contact-empty { padding: 24px; color: var(--muted); }
 .contact-list-card .contact-table { min-width: 920px; }
@@ -774,3 +773,24 @@ a { color: inherit; text-decoration: none; }
 .signup-account-back { display: block; text-align: center; margin-top: 16px; color: var(--muted); font-size: 14px; }
 .signup-account-back:hover { text-decoration: underline; }
 .crm-settings-primary-tabs { flex-wrap: wrap; }
+
+/* Contact list comment editor and Sales Notes field */
+button.contact-list-icon { background: transparent; cursor: pointer; padding: 0; }
+button.contact-list-icon:hover, button.contact-list-icon:focus-visible { background: #f3f4f6; }
+.contact-comment-dialog { width: min(672px, calc(100vw - 32px)); max-height: 90vh; padding: 0; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface); box-shadow: 0 20px 48px #11182740; }
+.contact-comment-dialog::backdrop { background: #11182780; }
+.contact-comment-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.contact-comment-dialog h2 { margin: 0; font-size: 18px; }
+.contact-comment-body { padding: 20px 24px; }
+.contact-comment-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.contact-comment-field { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.contact-comment-editor { overflow: hidden; border: 1px solid #d1d5db; border-radius: 8px; }
+.contact-comment-editor:focus-within { border-color: var(--text); }
+.contact-comment-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.contact-comment-content, .contact-comment-copy { overflow-wrap: anywhere; font-size: 14px; font-weight: 400; }
+.contact-comment-content { min-height: 120px; max-height: 300px; overflow-y: auto; outline: none; padding: 8px 12px; }
+.contact-comment-content[contenteditable="true"]:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+.contact-comment-content :is(p, ul, blockquote), .contact-comment-copy :is(p, ul, blockquote) { margin: 4px 0; }
+.contact-comment-content ul, .contact-comment-copy ul { padding-inline-start: 24px; }
+.contact-comment-content blockquote, .contact-comment-copy blockquote { border-inline-start: 2px solid #d1d5db; padding-inline-start: 12px; color: var(--muted); }
+.contact-comment-content a, .contact-comment-copy a { color: #2563eb; text-decoration: underline; }

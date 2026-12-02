@@ -7,6 +7,8 @@ export const contactFields = [
   "region", "type", "location", "phone_2", "website", "status", "comment",
 ] as const;
 
+export const contactCommentSchema = z.string().trim().max(10000);
+
 export const contactSchema = z.object({
   contact_type: z.enum(["person", "business"]),
   first_name: z.string().trim().max(150),
@@ -28,7 +30,7 @@ export const contactSchema = z.object({
   phone_2: z.string().trim().max(50),
   website: z.union([z.url().refine((value) => value.startsWith("https://") || value.startsWith("http://")), z.literal("")]),
   status: z.string().trim().max(100),
-  comment: z.string().trim().max(10000),
+  comment: contactCommentSchema,
 }).refine((value) => Boolean(value.first_name || value.last_name || value.company_name), {
   message: "A first name, last name, or company is required.",
   path: ["first_name"],
