@@ -13,14 +13,11 @@ const dropdowns = [
   { field: "status", label: "Status", placeholder: "All statuses" },
 ] as const;
 
-export function ContactFilters({ filters, options }: { filters: FilterValues; options: ContactDropdownOptions }) {
+export function ContactFilters({ filters, options, count }: { filters: FilterValues; options: ContactDropdownOptions; count: number }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const dateRangeActive = Boolean(filters.from || filters.to);
-  const count = [filters.company || filters.search, filters.location, filters.region, filters.type,
-    filters.status, filters.contacted, dateRangeActive].filter(Boolean).length;
 
   useEffect(() => {
     if (!open) return;

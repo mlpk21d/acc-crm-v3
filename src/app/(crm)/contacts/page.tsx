@@ -8,7 +8,7 @@ import { contactCommentHtml } from "@/features/contacts/comment-html";
 import { ContactCommentModal } from "@/features/contacts/contact-comment-modal";
 import { ContactFilters } from "@/features/contacts/contact-filters";
 import { getContactFilterOptions, listContacts } from "@/features/contacts/data";
-import { contactsUrl, parseContactFilters } from "@/features/contacts/filter-model";
+import { contactsUrl, parseContactFilters, type ContactFilters as FilterValues } from "@/features/contacts/filter-model";
 
 import { contactStatusColor, contactStatusNeedsLightText } from "@/features/contacts/status-color";
 
@@ -24,13 +24,39 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
     getContactFilterOptions(),
   ]);
   const canEdit = can(user, "contacts:write");
+  const optionLabel = (key: keyof typeof options) =>
+    options[key].find(({ value }) => value === filters[key])?.label ?? filters[key];
+  const contactedDate = [filters.from && `From ${filters.from}`, filters.to && `${filters.from ? "to" : "To"} ${filters.to}`].filter(Boolean).join(" ");
+  const filterChips = ([
+    { label: "Company", value: filters.company || filters.search, clear: { company: "", search: "" } },
+    { label: "Location", value: filters.location, clear: { location: "" } },
+    { label: "Region", value: optionLabel("region"), clear: { region: "" } },
+    { label: "Type", value: optionLabel("type"), clear: { type: "" } },
+    { label: "Status", value: optionLabel("status"), clear: { status: "" } },
+    { label: "Contacted", value: filters.contacted && (filters.contacted === "yes" ? "Yes" : "No"), clear: { contacted: "" } },
+    { label: "Contacted date", value: contactedDate, clear: { from: "", to: "" } },
+  ] satisfies { label: string; value: string; clear: Partial<FilterValues> }[]).filter(({ value }) => value);
 
   return (
     <section>
       <div className="page-heading">
         <div><h1>Contacts</h1><p aria-live="polite">{total} total {total === 1 ? "contact" : "contacts"}</p></div>
-        <div className="crm-heading-actions"><ContactFilters filters={filters} options={options} />{canEdit && <Link className="crm-create-contact" href="/contacts/new"><ButtonIcon kind="add" />New Contact</Link>}</div>
+        <div className="crm-heading-actions"><ContactFilters filters={filters} options={options} count={filterChips.length} />{canEdit && <Link className="crm-create-contact" href="/contacts/new"><ButtonIcon kind="add" />New Contact</Link>}</div>
       </div>
+      {filterChips.length > 0 && (
+        <nav className="contact-active-filters" aria-label="Active contact filters">
+          {filterChips.map(({ label, value, clear }) => (
+            <span className="contact-filter-chip" key={label}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+              <Link href={contactsUrl({ ...filters, ...clear })} aria-label={`Clear ${label} filter: ${value}`}>
+                <ButtonIcon kind="close" />
+              </Link>
+            </span>
+          ))}
+          <Link className="contact-clear-filters" href="/contacts"><ButtonIcon kind="reset" />Clear all</Link>
+        </nav>
+      )}
       <div className="content-card contact-list-card">
         <table className="contact-table">
           <thead><tr><th>Company</th><th>Contact</th><th>Phone</th><th>Region</th><th>Location</th><th>Status</th><th className="contact-list-control">Contacted</th><th className="contact-list-control">Comment</th><th className="contact-list-control">Actions</th></tr></thead>

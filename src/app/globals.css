@@ -84,6 +84,14 @@ a { color: inherit; text-decoration: none; }
 .crm-menu-toggle { border: 0; background: transparent; color: #4b5563; border-radius: 8px; display: inline-grid; place-items: center; padding: 8px; cursor: pointer; }
 .crm-menu-toggle:hover { background: #f3f4f6; }
 .crm-mobile-overlay { display: none; }
+.contact-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.contact-filter-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 10px; border-radius: 999px; background: #f3f4f6; color: #374151; font-size: 12px; }
+.contact-filter-chip strong { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.contact-filter-chip > a { display: inline-grid; flex: 0 0 20px; height: 20px; place-items: center; border-radius: 50%; }
+.contact-filter-chip > a:is(:hover,:focus-visible) { background: #e5e7eb; color: #111827; }
+.contact-active-filters svg { width: 12px; height: 12px; margin-inline-start: 0 !important; }
+.contact-clear-filters { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 8px; color: #4b5563; font-size: 12px; }
+.contact-clear-filters:is(:hover,:focus-visible) { background: #f3f4f6; color: #111827; }
 .contact-list-card { padding: 0; overflow-x: auto; }
 .contact-list-card .contact-table { min-width: 920px; font-size: 14px; line-height: 20px; }
 .contact-list-card .contact-table th { font-size: 12px; line-height: 16px; }
