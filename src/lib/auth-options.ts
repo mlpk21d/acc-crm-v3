@@ -10,6 +10,11 @@ export const authOptions = {
     minPasswordLength: 8,
   },
   // The CRM manages users through its own authorization and soft-deletion rules.
-  disabledPaths: Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path),
+  disabledPaths: [
+    ...Object.values(adminPlugin.endpoints).map((endpoint) => endpoint.path),
+    // Email changes go through My Profile, which verifies the current password.
+    "/change-email",
+    "/send-verification-email",
+  ],
   plugins: [adminPlugin, nextCookies()],
 };

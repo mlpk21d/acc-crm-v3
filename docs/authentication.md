@@ -251,3 +251,16 @@ A `Reset cancelled` message indicates that the confirmation was not accepted;
 no database credential change is attempted. After the reset reports success,
 run `npm run auth:verify-password` to check that the new password matches the
 stored credential.
+
+## My Profile
+
+Run `npm run db:migrate` for migration 0035. Users can open **My Profile** above
+**Sign Out** to view their username, email, first and last name, role, and member
+date. Edit Profile saves name changes and uses Better Auth for password changes.
+Changes to a password or email address require the current password.
+
+Set `RESEND_API_KEY` and `PROFILE_EMAIL_FROM` to enable email changes. The sender
+must belong to a Resend-verified domain. Set `APP_URL` or `BETTER_AUTH_URL` to
+the deployed HTTPS origin so confirmation links resolve to the CRM. The old
+email stays active until the new address is confirmed. The confirmation link
+expires after one hour.

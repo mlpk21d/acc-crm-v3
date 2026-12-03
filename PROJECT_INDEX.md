@@ -66,6 +66,8 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | Route | File | Status |
 | --- | --- | --- |
 | `/` | `src/app/(crm)/page.tsx` | Permission-aware Dashboard with six lead metrics, Projects, Quick Actions, and Featured Projects |
+| `/profile` | `src/app/(crm)/profile/page.tsx` | Signed-in user's profile, linked from the sidebar above Sign Out |
+| `/profile/edit` | `src/app/(crm)/profile/edit/page.tsx` | Edit own name, request verified email changes, and change password |
 | `/invoices` | `src/app/(crm)/invoices/page.tsx` | Paginated invoices with status, total, and View/Edit/Delete actions |
 | `/invoices/new` | `src/app/(crm)/invoices/new/page.tsx` | Create invoice from company defaults |
 | `/invoices/[invoiceId]` | `src/app/(crm)/invoices/[invoiceId]/page.tsx` | Completed invoice and browser print |
@@ -121,6 +123,17 @@ Apply migration 0028 before opening Signup Links. Set `APP_URL` to the V3 site o
 | `tests/integration/user-management-db.test.mjs` | Account mutation, authorization, soft deletion, and session revocation regression coverage |
 
 New profiles default to Authenticated. Contacts and Projects grants enable read and write within that module. Existing Manager and Staff profiles retain their role defaults until explicitly edited. Admins have module access by default, and explicit denials also apply to admins. The Roles permission stays on for admins so they can manage other accounts. Admins cannot edit or remove their own account through this screen. Apply migrations through 0032 before starting this app version. The first CRM profile is the sole Super Admin, with full access and protection against role changes, permission changes and deletion. Unchecked permissions hide sidebar links and block direct requests. Authenticated accounts cannot receive Roles, Permissions, or Settings. Admins have Permissions by default, and Super Admin alone can change that grant or assign or remove the Admin role. Admins without Permissions keep User Management access and see the Edit User page without its permission controls; the server rejects permission writes from those accounts. Roles permits eligible non-admin users to view the Users directory. Account changes, signup invitations, destructive record actions, and project financial editing require an administrator.
+
+## My Profile feature index
+
+| Path | Purpose |
+| --- | --- |
+| `src/features/profile/data.ts` | Retrieves the active user's identity and saves their CRM name |
+| `src/features/profile/actions.ts` | Verifies credential updates and saves profile changes |
+| `src/lib/auth-email.ts` | Sends confirmation messages through Resend |
+| `src/db/migrations/0035_self_profile.sql` | Adds profile name fields and synchronizes verified auth email changes with the CRM directory |
+
+Run migration 0035 before deploying the profile routes. Configure `RESEND_API_KEY` and `PROFILE_EMAIL_FROM` to enable email changes.
 
 ## Dashboard feature index
 

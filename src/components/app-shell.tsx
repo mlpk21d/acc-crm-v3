@@ -56,7 +56,11 @@ export function AppShell({ children, user }: { children: ReactNode; user: Curren
         })}
       </nav>
       <div className="crm-sidebar-footer">
-        <div className="crm-profile"><span className="crm-avatar" aria-hidden="true">{user.displayName.slice(0,1).toUpperCase()}</span><div><strong>{user.displayName}</strong><small>{crmRoleLabels[user.role]}</small></div></div>
+        <Link href="/profile" className="crm-profile" aria-label={`My Profile, ${user.displayName}, ${crmRoleLabels[user.role]}`}
+          aria-current={pathname.startsWith("/profile") ? "page" : undefined} onClick={() => setMobileOpen(false)}>
+          <span className="crm-avatar"><ButtonIcon kind="user" style={{ marginInlineStart: 0 }} /></span>
+          <div><strong>{user.displayName}</strong><small>{crmRoleLabels[user.role]}</small></div>
+        </Link>
         <SignOutButton/>
       </div>
     </>
