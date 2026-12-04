@@ -72,10 +72,10 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
   }
 
   const items = visible.map((image, index) =>
-    <VaultItem key={`${image.id}:${image.used}`} image={image} view={view} canDelete={canDelete} canEdit={canEdit} canSelect={canSelect}
+    <VaultItem key={`${image.id}:${image.used}`} image={image} view={view} canDelete={canDelete} canEdit={canEdit} canPublish={canPublish} canSelect={canSelect}
       selected={selection.has(image.id)} onSelect={(checked) => select([image], checked)}
       onDelete={() => setDeleteTargets([image])}
-      onEdit={() => setChange({ action: "edit-details", images: [image] })}
+      onCatalogAction={(action) => setChange({ action, images: [image] })}
       onView={(used) => {
         const selectedImages = [...visible];
         selectedImages[index] = { ...image, used };
@@ -164,16 +164,17 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
   </>;
 }
 
-function VaultItem({ image, view, canDelete, canEdit, canSelect, selected, onSelect, onDelete, onEdit, onView }: {
+function VaultItem({ image, view, canDelete, canEdit, canPublish, canSelect, selected, onSelect, onDelete, onCatalogAction, onView }: {
   image: VaultCatalogImage;
   view: View;
   canDelete: boolean;
   canEdit: boolean;
+  canPublish: boolean;
   canSelect: boolean;
   selected: boolean;
   onSelect: (checked: boolean) => void;
   onDelete: () => void;
-  onEdit: () => void;
+  onCatalogAction: (action: CatalogChange["action"]) => void;
   onView: (used: boolean) => void;
 }) {
   const router = useRouter();
@@ -212,7 +213,7 @@ function VaultItem({ image, view, canDelete, canEdit, canSelect, selected, onSel
     <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete
   </button>;
   const edit = canEdit && <button type="button" className={styles.button} aria-label={`Edit details for ${image.name}`}
-    aria-haspopup="dialog" onClick={onEdit}>
+    aria-haspopup="dialog" onClick={() => onCatalogAction("edit-details")}>
     <ButtonIcon kind="edit" style={{ marginInlineStart: 0 }} />Edit Details
   </button>;
   async function copyPublicLink() {
@@ -257,7 +258,20 @@ function VaultItem({ image, view, canDelete, canEdit, canSelect, selected, onSel
     <div className={styles.details}>
       <div className={styles.filename} title={image.name}>{image.name}</div>
       {projectName}{linkMessage}
-      <div className={styles.actions}>{download}{edit}{remove}</div>
+      <div className={styles.actions}>
+        {download}{edit}
+        {canEdit && <button type="button" className={styles.button} aria-label={`Assign project to ${image.name}`}
+          aria-haspopup="dialog" onClick={() => onCatalogAction("assign-project")}>
+          <ButtonIcon kind="project-folder" style={{ marginInlineStart: 0 }} />Assign Project
+        </button>}
+        {canPublish && <button type="button" className={styles.button}
+          aria-label={`Make ${image.name} ${image.publicUrl ? "private" : "public"}`}
+          aria-haspopup="dialog" onClick={() => onCatalogAction(image.publicUrl ? "make-private" : "make-public")}>
+          <ButtonIcon kind={image.publicUrl ? "shield" : "globe"} style={{ marginInlineStart: 0 }} />
+          {image.publicUrl ? "Make Private" : "Make Public"}
+        </button>}
+        {remove}
+      </div>
       {errorMessage}
     </div>
   </article>;

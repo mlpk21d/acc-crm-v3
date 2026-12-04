@@ -107,7 +107,8 @@ for vault images should be scoped to this public path.
 
 Grant **Image Vault** and **Edit Image Vault Details** in Edit User to allow
 an authenticated account to edit photo details, assign projects, publish, and
-unpublish selected images. Image deletion requires an administrator. Use
+unpublish images. Grid cards provide actions for individual images, and List view
+provides bulk actions. Uploading and deleting images require an administrator. Use
 **Publish Vault Images** when an account only needs access to publishing actions.
 
 Use **Assign Project** to apply a CRM project to selected images. **Edit

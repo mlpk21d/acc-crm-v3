@@ -58,11 +58,14 @@ export function VaultCatalogDialog({ action, images, projects, onClose, onSaved 
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [details, setDetails] = useState(action === "edit-details" ? images[0].details : emptyVaultDetails);
+  const [details, setDetails] = useState(
+    action === "edit-details" || (action === "assign-project" && images.length === 1)
+      ? images[0].details : emptyVaultDetails,
+  );
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const { title, icon } = actions[action];
-  const count = `${images.length} ${images.length === 1 ? "image" : "images"}`;
+  const target = images.length === 1 ? images[0].name : `${images.length} images`;
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
@@ -93,10 +96,10 @@ export function VaultCatalogDialog({ action, images, projects, onClose, onSaved 
     onClose={onClose} onCancel={(event) => { if (pending) event.preventDefault(); }}>
     <div className={styles.dialogHeader}><h2 id={titleId}>{title}</h2></div>
     <form className={styles.dialogBody} onSubmit={(event) => void save(event)}>
-      <p className={styles.deleteMessage}>{action === "edit-details" ? images[0].name
-        : action === "make-public" ? `Publish ${count}? Anyone with a link can view the JPEG.`
-        : action === "make-private" ? `Make ${count} private and revoke their public links?`
-        : `Apply the project to ${count}.`}</p>
+      <p className={styles.deleteMessage}>{action === "edit-details" ? target
+        : action === "make-public" ? `Publish ${target}? Anyone with a link can view the JPEG.`
+        : action === "make-private" ? `Make ${target} private and revoke public access?`
+        : `Apply the project to ${target}.`}</p>
       {action === "assign-project" && <div className={styles.catalogFields}>
         <VaultProjectSelect projects={projects} value={details.projectId}
           onChange={(projectId) => setDetails({ ...details, projectId })} />
