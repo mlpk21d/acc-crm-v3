@@ -15,6 +15,7 @@ export const authOptions = {
     // Email changes go through My Profile, which verifies the current password.
     "/change-email",
     "/send-verification-email",
+    "/verify-email",
   ],
   plugins: [adminPlugin, nextCookies()],
 };

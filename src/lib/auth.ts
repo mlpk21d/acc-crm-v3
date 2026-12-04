@@ -2,7 +2,6 @@ import "server-only";
 
 import { betterAuth } from "better-auth";
 
-import { profileEmailConfigured, sendProfileEmail } from "@/lib/auth-email";
 import { authOptions } from "@/lib/auth-options";
 import { shouldDisableCsrfCheck } from "@/lib/auth-security";
 import { getDbPool } from "@/lib/db";
@@ -27,9 +26,4 @@ export const auth = betterAuth({
     disableCSRFCheck: disableCsrfCheck,
   },
   ...authOptions,
-  user: { changeEmail: { enabled: profileEmailConfigured() } },
-  emailVerification: profileEmailConfigured() ? {
-    sendVerificationEmail: sendProfileEmail,
-    expiresIn: 3600,
-  } : undefined,
 });

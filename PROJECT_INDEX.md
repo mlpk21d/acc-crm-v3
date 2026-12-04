@@ -67,7 +67,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | --- | --- | --- |
 | `/` | `src/app/(crm)/page.tsx` | Permission-aware Dashboard with six lead metrics, Projects, Quick Actions, and Featured Projects |
 | `/profile` | `src/app/(crm)/profile/page.tsx` | Signed-in user's profile, linked from the sidebar above Sign Out |
-| `/profile/edit` | `src/app/(crm)/profile/edit/page.tsx` | Edit own name, request verified email changes, and change password |
+| `/profile/edit` | `src/app/(crm)/profile/edit/page.tsx` | Edit own name, sign-in email, and password |
 | `/invoices` | `src/app/(crm)/invoices/page.tsx` | Paginated invoices with status, total, and View/Edit/Delete actions |
 | `/invoices/new` | `src/app/(crm)/invoices/new/page.tsx` | Create invoice from company defaults |
 | `/invoices/[invoiceId]` | `src/app/(crm)/invoices/[invoiceId]/page.tsx` | Completed invoice and browser print |
@@ -142,12 +142,11 @@ New profiles default to Authenticated. Contacts and Projects grants enable read 
 
 | Path | Purpose |
 | --- | --- |
-| `src/features/profile/data.ts` | Retrieves the active user's identity and saves their CRM name |
+| `src/features/profile/data.ts` | Retrieves the active user's identity and saves their name and sign-in email |
 | `src/features/profile/actions.ts` | Verifies credential updates and saves profile changes |
-| `src/lib/auth-email.ts` | Sends confirmation messages through Resend |
-| `src/db/migrations/0035_self_profile.sql` | Adds profile name fields and synchronizes verified auth email changes with the CRM directory |
+| `src/db/migrations/0035_self_profile.sql` | Adds profile name fields and synchronizes auth email changes with the CRM directory |
 
-Run migration 0035 before deploying the profile routes. Configure `RESEND_API_KEY` and `PROFILE_EMAIL_FROM` to enable email changes.
+Run migration 0035 before deploying the profile routes. Email changes take effect immediately after current-password verification. No email service is required.
 
 ## Dashboard feature index
 

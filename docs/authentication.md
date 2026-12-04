@@ -246,8 +246,7 @@ Run `npm run db:migrate` for migration 0035. Users can open **My Profile** above
 date. Edit Profile saves name changes and uses Better Auth for password changes.
 Changes to a password or email address require the current password.
 
-Set `RESEND_API_KEY` and `PROFILE_EMAIL_FROM` to enable email changes. The sender
-must belong to a Resend-verified domain. Set `APP_URL` or `BETTER_AUTH_URL` to
-the deployed HTTPS origin so confirmation links resolve to the CRM. The old
-email stays active until the new address is confirmed. The confirmation link
-expires after one hour.
+Email changes apply immediately after the current password is verified. The
+new address becomes the sign-in address and updates the CRM user directory
+in the same database operation. Email delivery is optional for the CRM and
+no provider is required to save a profile.

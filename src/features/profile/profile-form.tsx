@@ -26,7 +26,7 @@ export function ProfileForm(profile: ProfileFields) {
             <span>Email <span className="profile-required">*</span></span>
             <input name="email" type="email" autoComplete="email" maxLength={254} required value={email}
               aria-describedby="profile-email-hint" onChange={(event) => setEmail(event.target.value)} />
-            <small id="profile-email-hint">Changing this sends a confirmation link to the new address.</small>
+            <small id="profile-email-hint">Your new email address becomes your sign-in email when you save.</small>
           </label>
           <label>
             Username
@@ -59,7 +59,6 @@ export function ProfileForm(profile: ProfileFields) {
           <p><ButtonIcon kind="shield" /> <span>Role: {profile.role}</span></p>
           <small>Your role can only be changed by an administrator.</small>
         </div>
-        {state?.emailSent && <p className="profile-notice" role="status">Check your new email address for a confirmation link.</p>}
         {state?.error && <p className="contact-form-error" role="alert">{state.error}</p>}
         <div className="profile-actions">
           <Link href="/profile" className="profile-button"><ButtonIcon kind="arrow-left" />Back to Profile</Link>

@@ -30,6 +30,22 @@ export async function getMyProfile() {
   };
 }
 
+export async function updateMyProfileEmail(id: string, currentEmail: string, newEmail: string) {
+  // The existing email trigger updates the CRM directory in the same statement.
+  const result = await getDbPool().query(`
+    UPDATE public."user" AS account
+    SET email = $3, "emailVerified" = false, "updatedAt" = now()
+    FROM public.crm_users AS crm
+    WHERE crm.id = $1 AND crm.auth_user_id = account.id
+      AND crm.is_active AND crm.deleted_at IS NULL AND account.email = $2
+      AND NOT EXISTS (
+        SELECT 1 FROM public."user" AS other
+        WHERE lower(other.email) = $3 AND other.id <> account.id
+      )
+  `, [id, currentEmail, newEmail]);
+  return result.rowCount === 1;
+}
+
 export async function updateMyProfileName(id: string, firstName: string, lastName: string) {
   const result = await getDbPool().query(`
     UPDATE public.crm_users

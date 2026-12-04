@@ -7,9 +7,7 @@ import { isAPIError } from "better-auth/api";
 import { z } from "zod";
 
 import { auth } from "@/lib/auth";
-import { emailDelivery, profileEmailConfigured } from "@/lib/auth-email";
-import { getDbPool } from "@/lib/db";
-import { getMyProfile, updateMyProfileName } from "./data";
+import { getMyProfile, updateMyProfileEmail, updateMyProfileName } from "./data";
 
 const profileInput = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
@@ -19,7 +17,7 @@ const profileInput = z.object({
   newPassword: z.union([z.literal(""), z.string().min(8).max(128)]),
 });
 
-export type ProfileFormState = { error: string; emailSent?: boolean };
+export type ProfileFormState = { error: string };
 
 export async function saveMyProfile(_previous: ProfileFormState | null, form: FormData): Promise<ProfileFormState> {
   const profile = await getMyProfile();
@@ -37,7 +35,6 @@ export async function saveMyProfile(_previous: ProfileFormState | null, form: Fo
 
   const requestHeaders = await headers();
   if (changingEmail) {
-    if (!profileEmailConfigured()) return { error: "Email changes are unavailable until email delivery is configured." };
     try {
       await auth.api.verifyPassword({ headers: requestHeaders, body: { password: currentPassword } });
     } catch (error) {
@@ -45,20 +42,16 @@ export async function saveMyProfile(_previous: ProfileFormState | null, form: Fo
         ? "The current password is incorrect." : "Unable to verify your current password. Sign in and try again." };
     }
 
-    const delivery = { sent: false };
     try {
-      const existing = await getDbPool().query(
-        "SELECT 1 FROM public.crm_users WHERE lower(email) = $1 AND id <> $2 AND deleted_at IS NULL",
-        [email, profile.id],
-      );
-      if (existing.rowCount) return { error: "This email address is unavailable." };
-      await emailDelivery.run(delivery, () => auth.api.changeEmail({
-        headers: requestHeaders, body: { newEmail: email, callbackURL: "/profile?email=confirmed" },
-      }));
-    } catch {
-      return { error: "Unable to send the email confirmation. Try again." };
+      if (!await updateMyProfileEmail(profile.id, profile.email, email)) {
+        return { error: "This email address is unavailable, or your profile changed. Reload and try again." };
+      }
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "23505") {
+        return { error: "This email address is unavailable." };
+      }
+      return { error: "Unable to save your email address. Try again." };
     }
-    if (!delivery.sent) return { error: "Unable to send the email confirmation. Check the address and try again." };
   }
 
   if (newPassword) {
@@ -67,8 +60,9 @@ export async function saveMyProfile(_previous: ProfileFormState | null, form: Fo
         headers: requestHeaders, body: { currentPassword, newPassword, revokeOtherSessions: true },
       });
     } catch (error) {
-      return { emailSent: changingEmail, error: isAPIError(error) && error.body?.code === "INVALID_PASSWORD"
-        ? "The current password is incorrect." : "Unable to change your password. Sign in and try again." };
+      const message = isAPIError(error) && error.body?.code === "INVALID_PASSWORD"
+        ? "The current password is incorrect." : "Unable to change your password. Sign in and try again.";
+      return { error: changingEmail ? `Your email address was saved. ${message}` : message };
     }
   }
 
@@ -76,10 +70,12 @@ export async function saveMyProfile(_previous: ProfileFormState | null, form: Fo
     try {
       if (!await updateMyProfileName(profile.id, firstName, lastName)) throw new Error("Inactive profile");
     } catch {
-      return { emailSent: changingEmail, error: newPassword
-        ? "Your password changed. The name update failed." : "Unable to save your name. Try again." };
+      const saved = changingEmail && newPassword ? "Your email address and password were saved. "
+        : changingEmail ? "Your email address was saved. "
+        : newPassword ? "Your password was saved. " : "";
+      return { error: `${saved}Unable to save your name. Try again.` };
     }
   }
   revalidatePath("/", "layout");
-  redirect(changingEmail ? "/profile?email=requested" : "/profile?saved=1");
+  redirect("/profile?saved=1");
 }
