@@ -13,7 +13,9 @@ export async function POST(request: Request) {
   const filename = new URL(request.url).searchParams.get("name") ?? "image";
   try {
     const image = await storeVaultImage(request.body, filename, request.signal);
-    return Response.json(image, { status: 201, headers: { "Cache-Control": "no-store" } });
+    const headers = { "Cache-Control": "no-store" };
+    if (!image) return Response.json({ skipped: true, reason: "duplicate_name" }, { headers });
+    return Response.json(image, { status: 201, headers });
   } catch (error) {
     if (error instanceof VaultUploadTooLarge) return tooLarge();
     if (error instanceof InvalidVaultImage) return vaultError(error.message, 422);

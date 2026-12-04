@@ -246,3 +246,5 @@
 .list input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--text); }
 .list .button { padding: 4px 8px; }
 .deleteProgress { margin-top: 12px; }
+
+.uploadSummary { flex-basis: 100%; font-size: 13px; color: var(--muted); text-align: right; }

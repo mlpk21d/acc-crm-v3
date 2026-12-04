@@ -101,7 +101,7 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 
 | Path | Purpose |
 | --- | --- |
-| `src/features/image-vault/storage.ts` | Filesystem image index, originals, square WebP previews, and shared Used markers |
+| `src/features/image-vault/storage.ts` | Filesystem image index, case-insensitive filename deduplication, originals, square WebP previews, and shared Used markers |
 | `src/features/auth/permissions.ts` and `src/db/migrations/0036_image_vault_permission.sql` | Editable Image Vault view grant shared by sidebar, page, and APIs |
 | `src/features/image-vault/upload-limit.ts` | Shared upload cap for the bulk selection and upload endpoint |
 | `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts, image selection, download buttons, and Used checkboxes |

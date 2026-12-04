@@ -7,14 +7,15 @@ import styles from "./gallery.module.css";
 import { vaultUploadLimitLabel, vaultUploadMaxBytes } from "./upload-limit";
 
 function uploadImage(file: File, onProgress: (loaded: number) => void) {
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<"saved" | "duplicate">((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.upload.onprogress = (event) => onProgress(event.loaded);
     request.open("POST", `/api/image-vault/upload?name=${encodeURIComponent(file.name)}`);
     request.setRequestHeader("X-Image-Vault", "1");
     request.responseType = "json";
     request.onload = () => {
-      if (request.status === 201) resolve();
+      if (request.status === 201) resolve("saved");
+      else if (request.status === 200 && request.response?.reason === "duplicate_name") resolve("duplicate");
       else reject(new Error(request.response?.error || `Upload failed (HTTP ${request.status}).`));
     };
     request.onerror = () => reject(new Error("The connection was interrupted."));
@@ -32,6 +33,7 @@ export function VaultUpload({ page }: { page: number }) {
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<{ message: string; percent: number } | null>(null);
   const [result, setResult] = useState("");
+  const [skipNotice, setSkipNotice] = useState("");
   const [failures, setFailures] = useState<string[]>([]);
 
   async function upload(files: File[]) {
@@ -46,6 +48,7 @@ export function VaultUpload({ page }: { page: number }) {
 
     running.current = true;
     let settledBytes = 0;
+    let skipped = 0;
     const errors: string[] = [];
     for (const [index, file] of files.entries()) {
       const status = `image ${index + 1} of ${files.length}`;
@@ -59,7 +62,7 @@ export function VaultUpload({ page }: { page: number }) {
 
       updateProgress(0);
       try {
-        await uploadImage(file, updateProgress);
+        if (await uploadImage(file, updateProgress) === "duplicate") skipped++;
       } catch (error) {
         errors.push(`${file.name} — ${error instanceof Error ? error.message : "Upload failed."}`);
       }
@@ -68,11 +71,14 @@ export function VaultUpload({ page }: { page: number }) {
 
     running.current = false;
     setProgress(null);
-    const saved = files.length - errors.length;
+    const saved = files.length - errors.length - skipped;
+    const summary = `${saved} of ${files.length} ${files.length === 1 ? "image" : "images"} uploaded.`;
+    const duplicates = skipped ? ` ${skipped} ${skipped === 1 ? "duplicate" : "duplicates"} skipped.` : "";
     if (errors.length) {
-      setResult(`${saved} of ${files.length} ${files.length === 1 ? "image" : "images"} uploaded.`);
+      setResult(summary + duplicates);
       setFailures(errors);
     } else {
+      if (skipped) setSkipNotice((summary + duplicates).trim());
       dialog.current?.close();
     }
     if (saved && page > 1) router.replace("/image-vault");
@@ -83,6 +89,7 @@ export function VaultUpload({ page }: { page: number }) {
     <button type="button" className={`${styles.button} ${styles.primary}`} aria-haspopup="dialog"
       onClick={() => {
         setResult("");
+        setSkipNotice("");
         setFailures([]);
         setDragging(false);
         dialog.current?.showModal();
@@ -140,5 +147,6 @@ export function VaultUpload({ page }: { page: number }) {
         </ul>}
       </div>
     </dialog>
+    {skipNotice && <output className={styles.uploadSummary}>{skipNotice}</output>}
   </>;
 }

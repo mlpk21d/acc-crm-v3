@@ -7,6 +7,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import sharp from "sharp";
+import { getDbPool } from "@/lib/db";
 import { vaultUploadMaxBytes } from "./upload-limit";
 
 const imageIdPattern = /^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -47,13 +48,22 @@ export function isVaultImageId(id: string): boolean {
   return imageIdPattern.test(id);
 }
 
+async function readImageMetadata(directory: string): Promise<ImageMetadata | null> {
+  try {
+    return JSON.parse(await readFile(join(directory, "metadata.json"), "utf8")) as ImageMetadata;
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
+}
+
 async function readImage(directory: string, id: string): Promise<VaultImage | null> {
   try {
     const [metadata, files] = await Promise.all([
-      readFile(join(directory, "metadata.json"), "utf8"),
+      readImageMetadata(directory),
       readdir(directory),
     ]);
-    return { ...(JSON.parse(metadata) as ImageMetadata), id, used: files.includes("used") };
+    return metadata ? { ...metadata, id, used: files.includes("used") } : null;
   } catch (error) {
     if (isMissing(error)) return null;
     throw error;
@@ -111,6 +121,46 @@ async function* uploadChunks(body: NonNullable<Request["body"]>) {
   }
 }
 
+function filenameKey(name: string): string {
+  return name.normalize("NFC").toLowerCase();
+}
+
+async function publishImage(directory: string, staging: string, id: string, name: string, signal: AbortSignal) {
+  const key = filenameKey(name);
+  const client = await getDbPool().connect();
+  let discardClient = false;
+  try {
+    await client.query("BEGIN");
+    // Hold the name lock across the filesystem check and atomic publish, even across app workers.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('acc-crm:image-vault:filename'), hashtext($1))", [key]);
+    signal.throwIfAborted();
+    let duplicate = false;
+    for (const entry of await readdir(directory)) {
+      if (!isVaultImageId(entry)) continue;
+      const existing = await readImageMetadata(join(directory, entry));
+      if (existing && filenameKey(existing.name) === key) {
+        duplicate = true;
+        break;
+      }
+    }
+    if (!duplicate) {
+      signal.throwIfAborted();
+      await rename(staging, join(directory, id));
+    }
+    await client.query("COMMIT");
+    return !duplicate;
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      discardClient = true;
+    }
+    throw error;
+  } finally {
+    client.release(discardClient);
+  }
+}
+
 export async function storeVaultImage(body: NonNullable<Request["body"]>, filename: string, signal: AbortSignal) {
   const directory = root();
   await mkdir(directory, { recursive: true, mode: 0o750 });
@@ -127,9 +177,8 @@ export async function storeVaultImage(body: NonNullable<Request["body"]>, filena
     const metadata = { name, mime: format.mime };
     await writeFile(thumbnail, preview, { mode: 0o640 });
     await writeFile(join(staging, "metadata.json"), JSON.stringify(metadata), { mode: 0o640 });
-    signal.throwIfAborted();
-    await rename(staging, join(directory, id));
-    return { ...metadata, id, used: false };
+    const published = await publishImage(directory, staging, id, name, signal);
+    return published ? { ...metadata, id, used: false } : null;
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
