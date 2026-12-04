@@ -1,4 +1,4 @@
-import { can, isAdministrator } from "@/features/auth/permissions";
+import { can, imageVaultCapabilities } from "@/features/auth/permissions";
 import { getCurrentCrmUser } from "@/features/auth/session";
 import { vaultError } from "@/features/image-vault/api-access";
 import { updateVaultCatalog } from "@/features/image-vault/catalog";
@@ -14,7 +14,8 @@ export async function POST(request: Request) {
   if (!input.success) return vaultError("Check the selected images and details. Select at most 1,000 images per action.", 400);
   const change = input.data;
   const publishing = change.action === "make-public" || change.action === "make-private";
-  if (publishing ? !can(user, "image_vault:publish") : !isAdministrator(user.role) || !can(user, "projects:read")) {
+  const { canEdit, canPublish } = imageVaultCapabilities(user);
+  if (publishing ? !canPublish : !canEdit) {
     return vaultError("You do not have access to this Image Vault action.", 403);
   }
 

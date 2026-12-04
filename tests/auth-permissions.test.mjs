@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { can, canAssignModule, canChangeUserRole, canEditUserModule, editableRoles, isAdministrator, managedModules, modulePermissionEnabled } from "../src/features/auth/permissions.ts";
+import { can, canAssignModule, canChangeUserRole, canEditUserModule, editableRoles, imageVaultCapabilities, isAdministrator, managedModules, modulePermissionEnabled } from "../src/features/auth/permissions.ts";
 
 test("administrators receive all configured permissions", () => {
   for (const permission of [
@@ -125,4 +125,16 @@ test("Image Vault retains existing access and supports per-user overrides", () =
     }
   }
   assert.equal(can({ role: "super_admin", moduleAccess: { image_vault: false } }, "image_vault:read"), true);
+});
+
+test("Image Vault editors can edit and publish with vault access", () => {
+  const access = { role: "authenticated", moduleAccess: { image_vault_edit: true } };
+  assert.deepEqual(imageVaultCapabilities(access), { canEdit: true, canPublish: true });
+  assert.equal(can(access, "projects:read"), false);
+  assert.equal(isAdministrator(access.role), false);
+  assert.deepEqual(imageVaultCapabilities({ ...access, moduleAccess: { ...access.moduleAccess, image_vault: false } }),
+    { canEdit: false, canPublish: false });
+  assert.deepEqual(imageVaultCapabilities({ ...access, moduleAccess: { image_vault_publish: true } }),
+    { canEdit: false, canPublish: true });
+  assert.deepEqual(imageVaultCapabilities({ ...access, moduleAccess: {} }), { canEdit: false, canPublish: false });
 });

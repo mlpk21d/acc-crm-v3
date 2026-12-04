@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { ButtonIcon } from "@/components/button-icon";
-import { can, isAdministrator } from "@/features/auth/permissions";
+import { imageVaultCapabilities, isAdministrator } from "@/features/auth/permissions";
 import { requirePermission } from "@/features/auth/session";
 import { listVaultCatalog, listVaultProjects } from "@/features/image-vault/catalog";
 import { VaultGallery } from "@/features/image-vault/gallery-controls";
@@ -13,8 +13,7 @@ export default async function ImageVaultPage({ searchParams }: { searchParams: P
   const requestedProjectId = z.uuid().safeParse(params.projectId).data;
   const unused = params.unused === "true";
   const admin = isAdministrator(user.role);
-  const canEdit = admin && can(user, "projects:read");
-  const canPublish = can(user, "image_vault:publish");
+  const { canEdit, canPublish } = imageVaultCapabilities(user);
   const [filterProjects, projects] = await Promise.all([
     listVaultProjects(false),
     canEdit ? listVaultProjects(true) : [],

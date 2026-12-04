@@ -79,7 +79,7 @@ Use the provisioned CRM port. Verify public HTTPS, login, a representative CRM r
 
 ## Image Vault
 
-Deploy with `DEPLOY_SKIP_DB=0` to apply migrations `0036_image_vault_permission.sql` and `0037_image_vault_catalog.sql` before using the Image Vault catalog and publishing controls. Authenticated and Admin accounts retain their default access. Use the Image Vault toggle to revoke or restore access for an editable account.
+Deploy with `DEPLOY_SKIP_DB=0` to apply migrations `0036_image_vault_permission.sql`, `0037_image_vault_catalog.sql`, and `0038_image_vault_edit_details_permission.sql` before using the Image Vault catalog and publishing controls. Authenticated and Admin accounts retain their default access. Use the Image Vault toggle to revoke or restore access for an editable account.
 
 Before the first upload, create a private directory outside the release tree and give the service user access. Use the actual systemd user and group if they differ from `appuser`.
 
@@ -105,6 +105,11 @@ token without a login, and the rest of Image Vault requires CRM access.
 Configure `APP_URL` to the public HTTPS CRM origin. Any optional proxy cache
 for vault images should be scoped to this public path.
 
+Grant **Image Vault** and **Edit Image Vault Details** in Edit User to allow
+an authenticated account to edit photo details, assign projects, publish, and
+unpublish selected images. Image deletion requires an administrator. Use
+**Publish Vault Images** when an account only needs access to publishing actions.
+
 Use **Assign Project** to apply a CRM project to selected images. **Edit
 Details** lets you add a builder, designer, town, Instagram handles, and
 caption notes. These fields and the publication records live in PostgreSQL.
@@ -118,6 +123,6 @@ Sign in with an active CRM account with Image Vault access and send its Better A
 | Operation | Request |
 | --- | --- |
 | List images | `GET /api/image-vault?page=1`. Results include `images`, `total`, `page`, and `lastPage`. Each image includes `id`, `name`, `mime`, `used`, `downloadUrl`, `thumbnailUrl`, `details`, and `publicUrl`. The response includes assigned project options. Use `projectId=<uuid>` and `unused=true` to filter. |
-| Publish selected images | `POST /api/image-vault/bulk` with JSON `{"action":"make-public","ids":["<image-id>"]}` and `X-Image-Vault: 1`. An account with **Image Vault** and **Publish Vault Images** can generate JPEG links. Send `make-private` with the same IDs to revoke them. |
+| Publish selected images | `POST /api/image-vault/bulk` with JSON `{"action":"make-public","ids":["<image-id>"]}` and `X-Image-Vault: 1`. An account with **Image Vault** and either **Publish Vault Images** or **Edit Image Vault Details** can generate JPEG links. Send `make-private` with the same IDs to revoke them. |
 | Download | `GET` the returned `downloadUrl` to receive the full web image. New uploads return optimized JPEGs. |
 | Mark used after posting | `PATCH /api/image-vault/{id}?used=true` with `X-Image-Vault: 1`. A successful update returns HTTP 204. Pass `used=false` to clear the shared status. |

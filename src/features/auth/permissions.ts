@@ -16,6 +16,7 @@ const modulePermissions = {
   door_orders: ["door_orders:read", "door_orders:write"],
   files: ["files:read"],
   image_vault: ["image_vault:read"],
+  image_vault_edit: ["image_vault:edit_details"],
   image_vault_publish: ["image_vault:publish"],
   roles: ["roles:read"],
   permissions: ["permissions:manage"],
@@ -26,7 +27,7 @@ export type ManagedModule = keyof typeof modulePermissions;
 export const managedModules = Object.keys(modulePermissions) as ManagedModule[];
 export const managedModuleLabels: Record<ManagedModule, string> = {
   contacts: "Contacts", projects: "Projects", vendors: "Vendors", invoices: "Invoices",
-  proposals: "Proposals", door_orders: "Door Orders", files: "Files", image_vault: "Image Vault", image_vault_publish: "Publish Vault Images", roles: "Roles", permissions: "Permissions", settings: "Settings",
+  proposals: "Proposals", door_orders: "Door Orders", files: "Files", image_vault: "Image Vault", image_vault_edit: "Edit Image Vault Details", image_vault_publish: "Publish Vault Images", roles: "Roles", permissions: "Permissions", settings: "Settings",
 };
 
 export type CrmAccess = {
@@ -93,4 +94,13 @@ export function can(access: CrmAccess | CrmRole, permission: CrmPermission): boo
 
 export function modulePermissionEnabled(access: CrmAccess, module: ManagedModule): boolean {
   return can(access, modulePermissions[module][0]);
+}
+
+export function imageVaultCapabilities(access: CrmAccess) {
+  const canRead = can(access, "image_vault:read");
+  const canEdit = canRead && can(access, "image_vault:edit_details");
+  return {
+    canEdit,
+    canPublish: canEdit || (canRead && can(access, "image_vault:publish")),
+  };
 }
