@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
 import styles from "./gallery.module.css";
@@ -46,6 +46,10 @@ function VaultCard({ image, canDelete, onView }: { image: VaultImage; canDelete:
   const [pending, setPending] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const deleteDialog = useRef<HTMLDialogElement>(null);
+  const deleteTitle = useId();
+  const deleteDescription = useId();
 
   async function updateUsed(next: boolean) {
     setPending(true);
@@ -63,15 +67,17 @@ function VaultCard({ image, canDelete, onView }: { image: VaultImage; canDelete:
   }
 
   async function remove() {
-    if (!window.confirm(`Delete ${image.name} from Image Vault?`)) return;
+    if (pending) return;
     setPending(true);
-    setError("");
+    setDeleteError("");
     try {
       await requestChange(url, "DELETE");
+      deleteDialog.current?.close();
       setDeleted(true);
       router.refresh();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to delete the image.");
+      setDeleteError(error instanceof Error ? error.message : "Unable to delete the image.");
+    } finally {
       setPending(false);
     }
   }
@@ -97,11 +103,34 @@ function VaultCard({ image, canDelete, onView }: { image: VaultImage; canDelete:
           <ButtonIcon kind="download" style={{ marginInlineStart: 0 }} />Download
         </a>
         {canDelete && <button type="button" className={`${styles.button} ${styles.delete}`} disabled={pending}
-          aria-label={`Delete ${image.name}`} onClick={() => void remove()}>
+          aria-label={`Delete ${image.name}`} aria-haspopup="dialog" onClick={() => {
+            setDeleteError("");
+            deleteDialog.current?.showModal();
+          }}>
           <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete
         </button>}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
     </div>
+    {canDelete && <dialog ref={deleteDialog} className={styles.compactDialog}
+      aria-labelledby={deleteTitle} aria-describedby={deleteDescription}
+      onCancel={(event) => { if (pending) event.preventDefault(); }}>
+      <header className={styles.dialogHeader}><h2 id={deleteTitle}>Delete image?</h2></header>
+      <div className={styles.dialogBody}>
+        <p id={deleteDescription} className={styles.deleteMessage}>
+          Permanently delete <strong>{image.name}</strong> from Image Vault?
+        </p>
+        {deleteError && <p className={styles.error} role="alert">{deleteError}</p>}
+        <div className={styles.dialogActions}>
+          <button type="button" className={styles.button} disabled={pending} onClick={() => deleteDialog.current?.close()}>
+            <ButtonIcon kind="close" style={{ marginInlineStart: 0 }} />Cancel
+          </button>
+          <button type="button" className={`${styles.button} ${styles.deleteConfirm}`} disabled={pending}
+            onClick={() => void remove()}>
+            <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />{pending ? "Deleting…" : "Delete Image"}
+          </button>
+        </div>
+      </div>
+    </dialog>}
   </article>;
 }

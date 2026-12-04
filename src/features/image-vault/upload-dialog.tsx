@@ -89,7 +89,7 @@ export function VaultUpload({ page }: { page: number }) {
       }}>
       <ButtonIcon kind="upload" style={{ marginInlineStart: 0 }} />Upload Images
     </button>
-    <dialog ref={dialog} className={styles.uploadDialog} aria-labelledby={titleId}
+    <dialog ref={dialog} className={styles.compactDialog} aria-labelledby={titleId}
       onDragOver={(event) => event.preventDefault()} onDrop={(event) => event.preventDefault()}
       onCancel={(event) => { if (running.current) event.preventDefault(); }}>
       <header className={styles.dialogHeader}>

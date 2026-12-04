@@ -92,7 +92,7 @@
 .error { margin-bottom: 0; font-size: 13px; }
 .empty { margin: 0; color: var(--muted); }
 
-.uploadDialog {
+.compactDialog {
   width: min(480px, calc(100% - 32px));
   padding: 0;
   border: 1px solid var(--border);
@@ -101,7 +101,7 @@
   color: var(--text);
 }
 
-.uploadDialog::backdrop { background: rgb(17 24 39 / 45%); }
+.compactDialog::backdrop { background: rgb(17 24 39 / 45%); }
 
 .dialogHeader {
   display: flex;
@@ -114,6 +114,19 @@
 
 .dialogHeader h2 { margin: 0; font-size: 18px; }
 .dialogBody { padding: 20px; font-size: 14px; }
+
+.deleteMessage { margin: 0; overflow-wrap: anywhere; }
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.deleteConfirm { background: #991b1b; border-color: #991b1b; color: #fff; }
+.deleteConfirm:hover { background: #7f1d1d; }
 
 .dropZone {
   display: grid;
