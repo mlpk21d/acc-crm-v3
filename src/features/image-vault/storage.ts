@@ -9,6 +9,8 @@ import { pipeline } from "node:stream/promises";
 import sharp from "sharp";
 import { getDbPool } from "@/lib/db";
 import { vaultUploadMaxBytes } from "./upload-limit";
+import { centerCrop, validCrop, type Crop, type CropInfo } from "./crop-model";
+import type { PoolClient } from "pg";
 
 const imageIdPattern = /^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const pageSize = 50;
@@ -138,7 +140,7 @@ function filenameKey(name: string): string {
   return name.normalize("NFC").toLowerCase();
 }
 
-async function publishImage(directory: string, staging: string, id: string, name: string, signal: AbortSignal) {
+async function publishImage(directory: string, staging: string, id: string, name: string, signal: AbortSignal, crop: CropInfo | null) {
   const key = filenameKey(name);
   const client = await getDbPool().connect();
   let discardClient = false;
@@ -158,6 +160,7 @@ async function publishImage(directory: string, staging: string, id: string, name
     }
     if (!duplicate) {
       signal.throwIfAborted();
+      if (crop) await saveCropRecord(client, id, crop);
       await rename(staging, join(directory, id));
     }
     await client.query("COMMIT");
@@ -191,7 +194,12 @@ export async function storeVaultImage(body: NonNullable<Request["body"]>, filena
     const metadata = { name, mime: "image/jpeg" };
     await writeFile(thumbnail, preview, { mode: 0o640 });
     await writeFile(join(staging, "metadata.json"), JSON.stringify(metadata), { mode: 0o640 });
-    const published = await publishImage(directory, staging, id, name, signal);
+    const full = join(staging, "full.jpg");
+    const { width, height } = await cropDimensions(full);
+    const selection = centerCrop(width, height);
+    const crop = validCrop(selection, width, height) ? { width, height, crop: selection, version: randomUUID() } : null;
+    if (crop) await writeCrop(full, join(staging, cropFilename(crop.version)), crop.crop);
+    const published = await publishImage(directory, staging, id, name, signal, crop);
     return published ? { ...metadata, id, used: false } : null;
   } finally {
     await rm(staging, { recursive: true, force: true });
@@ -305,4 +313,90 @@ export async function openPublicVaultJpeg(id: string, head: boolean) {
     if (isMissing(error)) return null;
     throw error;
   }
+}
+
+export class VaultCropConflict extends Error {}
+export class InvalidVaultCrop extends Error {}
+const cropFilename = (version: string) => `crop-4x5-${version}.jpg`;
+
+async function cropSource(directory: string) {
+  const full = join(directory, "full.jpg");
+  try { await access(full); return full; }
+  catch (error) { if (!isMissing(error)) throw error; }
+  const legacy = join(directory, "crop-source.jpg");
+  try { await access(legacy); return legacy; }
+  catch (error) { if (!isMissing(error)) throw error; }
+  const temp = join(directory, `.crop-source-${randomUUID()}.jpg`);
+  try {
+    await sharp(join(directory, "original"), { limitInputPixels: maxInputPixels }).autoOrient()
+      .resize(maxFullEdge, maxFullEdge, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(temp);
+    await rename(temp, legacy);
+    return legacy;
+  } finally { await rm(temp, { force: true }); }
+}
+async function cropDimensions(source: string) {
+  const { width, height } = await sharp(source).metadata();
+  if (!width || !height) throw new InvalidVaultCrop("Invalid image dimensions.");
+  return { width, height };
+}
+async function writeCrop(source: string, target: string, crop: Crop) {
+  const units = Math.min(crop.units, 270);
+  await sharp(source).extract({ left: crop.left, top: crop.top, width: 4 * crop.units, height: 5 * crop.units })
+    .resize(4 * units, 5 * units).jpeg({ quality: 90, mozjpeg: true }).toFile(target);
+}
+async function saveCropRecord(client: PoolClient, id: string, info: CropInfo) {
+  await client.query(`INSERT INTO public.image_vault_catalog (image_id, crop_left, crop_top, crop_units, crop_version)
+    VALUES ($1,$2,$3,$4,$5) ON CONFLICT (image_id) DO UPDATE SET crop_left=EXCLUDED.crop_left,
+    crop_top=EXCLUDED.crop_top,crop_units=EXCLUDED.crop_units,crop_version=EXCLUDED.crop_version`,
+    [id, info.crop.left, info.crop.top, info.crop.units, info.version]);
+}
+export async function vaultCrop(id: string, action: "info" | "image" | "source" | "save", requested?: Crop & { version: string }) {
+  if (!isVaultImageId(id)) return null;
+  const directory = join(root(), id);
+  const client = await getDbPool().connect();
+  let discard = false;
+  let committed = false;
+  let opened: Awaited<ReturnType<typeof open>> | undefined;
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('acc-crm:image-vault:crop'), hashtext($1))", [id]);
+    const image = await readImage(directory, id);
+    if (!image) { await client.query("COMMIT"); committed = true; return null; }
+    const source = await cropSource(directory);
+    const { width, height } = await cropDimensions(source);
+    const { rows } = await client.query<{ left: number; top: number; units: number; version: string }>(
+      'SELECT crop_left AS "left", crop_top AS "top", crop_units AS units, crop_version AS version FROM public.image_vault_catalog WHERE image_id=$1 AND crop_version IS NOT NULL', [id]);
+    const prior = rows[0];
+    let info: CropInfo = { width, height, crop: prior ? { left: prior.left, top: prior.top, units: prior.units } : centerCrop(width, height), version: prior?.version ?? randomUUID() };
+    if (action === "save") {
+      if (!requested || requested.version !== prior?.version) throw new VaultCropConflict("Crop changed. Reopen the editor and try again.");
+      if (!validCrop(requested, width, height)) throw new InvalidVaultCrop("Crop must fit the image at a 4:5 ratio.");
+      info = { width, height, crop: { left: requested.left, top: requested.top, units: requested.units }, version: randomUUID() };
+    }
+    if (!validCrop(info.crop, width, height)) throw new InvalidVaultCrop("Image is too small or crop is invalid.");
+    const target = join(directory, cropFilename(info.version));
+    let exists = false;
+    try { await access(target); exists = true; } catch (error) { if (!isMissing(error)) throw error; }
+    if (!exists) {
+      const temp = join(directory, `.crop-${randomUUID()}.jpg`);
+      try { await writeCrop(source, temp, info.crop); await rename(temp, target); }
+      finally { await rm(temp, { force: true }); }
+    }
+    if (!prior || action === "save") await saveCropRecord(client, id, info);
+    if (action === "image" || action === "source") opened = await open(action === "source" ? source : target, "r");
+    const size = opened ? (await opened.stat()).size : 0;
+    await client.query("COMMIT");
+    committed = true;
+    if (action === "save" && prior) await rm(join(directory, cropFilename(prior.version)), { force: true }).catch(console.error);
+    const stream = opened ? Readable.toWeb(opened.createReadStream()) as unknown as ReadableStream<Uint8Array> : null;
+    opened = undefined;
+    return { info, image, size, stream };
+  } catch (error) {
+    if (!committed) {
+      try { await client.query("ROLLBACK"); } catch { discard = true; }
+    }
+    if (opened) await opened.close().catch(() => {});
+    throw error;
+  } finally { client.release(discard); }
 }
