@@ -97,8 +97,8 @@ export function VaultCatalogDialog({ action, images, projects, onClose, onSaved 
     <div className={styles.dialogHeader}><h2 id={titleId}>{title}</h2></div>
     <form className={styles.dialogBody} onSubmit={(event) => void save(event)}>
       <p className={styles.deleteMessage}>{action === "edit-details" ? target
-        : action === "make-public" ? `Publish ${target}? Anyone with a link can view the JPEG.`
-        : action === "make-private" ? `Make ${target} private and revoke public access?`
+        : action === "make-public" ? `Publish ${target}? Anyone with a link can view the full image or its 4:5 crop.`
+        : action === "make-private" ? `Make ${target} private and revoke public access to both full and cropped images?`
         : `Apply the project to ${target}.`}</p>
       {action === "assign-project" && <div className={styles.catalogFields}>
         <VaultProjectSelect projects={projects} value={details.projectId}

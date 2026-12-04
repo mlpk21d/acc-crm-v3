@@ -8,6 +8,7 @@ import type { VaultImage } from "./storage";
 import type { CatalogChange, VaultCatalogImage, VaultProjectChoice } from "./catalog-model";
 import { VaultCatalogDialog } from "./catalog-dialog";
 import { VaultDownloadDialog } from "./download-dialog";
+import { VaultPublicLinksDialog } from "./public-links-dialog";
 import { VaultDeleteDialog } from "./delete-dialog";
 import styles from "./gallery.module.css";
 import { VaultImageViewer } from "./image-viewer";
@@ -186,7 +187,7 @@ function VaultItem({ image, view, canDelete, canEdit, canPublish, canSelect, sel
   const [used, setUsed] = useState(image.used);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [linkStatus, setLinkStatus] = useState("");
+  const [showPublicLinks, setShowPublicLinks] = useState(false);
 
   async function updateUsed(next: boolean) {
     setPending(true);
@@ -220,22 +221,12 @@ function VaultItem({ image, view, canDelete, canEdit, canPublish, canSelect, sel
     aria-haspopup="dialog" onClick={() => onCatalogAction("edit-details")}>
     <ButtonIcon kind="edit" style={{ marginInlineStart: 0 }} />Edit Details
   </button>;
-  async function copyPublicLink() {
-    if (!image.publicUrl) return;
-    try {
-      await navigator.clipboard.writeText(image.publicUrl);
-      setLinkStatus("Public link copied.");
-    } catch {
-      setLinkStatus(image.publicUrl);
-    }
-  }
-
   const publicBadge = image.publicUrl && <button type="button" className={styles.publicBadge}
-    onClick={() => void copyPublicLink()} aria-label={`${image.name} is public. Copy public JPEG link`}
-    title="Public image. Copy JPEG link.">
+    onClick={() => setShowPublicLinks(true)} aria-label={`${image.name} is public. View public image links`}
+    aria-haspopup="dialog" title="Public image. View full and cropped links.">
     <ButtonIcon kind="globe" style={{ marginInlineStart: 0 }} />
   </button>;
-  const linkMessage = linkStatus && <small className={styles.projectName} role="status">{linkStatus}</small>;
+  const linkMessage = showPublicLinks && image.publicUrl && <VaultPublicLinksDialog url={image.publicUrl} onClose={() => setShowPublicLinks(false)} />;
   const projectName = image.details.projectName && <small className={styles.projectName}>{image.details.projectName}</small>;
   const errorMessage = error && <p className={styles.error} role="alert">{error}</p>;
 
