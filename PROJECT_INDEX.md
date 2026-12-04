@@ -1274,3 +1274,12 @@ proposals first. The existing proposal media room index supports the constraint.
 | Door Order review | Deletes the saved order and returns to Door Orders |
 
 Every delete action checks the administrator role on the server.
+
+
+## Image Vault 4:5 crops — 2026-12-04
+
+- Migration `0040_image_vault_crop.sql` stores crop coordinates and version in the existing catalog row; the image_id primary key covers lookups, no extra index needed.
+- `src/features/image-vault/crop-model.ts` defines integer 4:5 selections and bounds; `storage.ts` generates a centered derivative on upload and lazily for existing images, using Sharp, no enlargement and a 1080 × 1350 maximum. Versioned JPEGs live in persistent vault storage, while crop metadata lives in PostgreSQL.
+- `/api/image-vault/[id]/crop` serves private crop/source/info and accepts permission-checked, version-guarded replacement; existing full and public URLs and thumbnails unchanged.
+- `crop-editor.tsx`, `image-viewer.tsx`, `download-dialog.tsx` and `gallery-controls.tsx` provide crop preview, constrained editor, confirmation, and full/cropped downloads.
+- `tests/image-vault-crop.test.mjs` covers crop geometry. Migration and application checks must be run in the deployment environment.
