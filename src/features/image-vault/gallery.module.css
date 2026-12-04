@@ -30,6 +30,7 @@
 .usedToggle {
   position: absolute;
   inset: 10px 10px auto auto;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -131,3 +132,57 @@
 .progressLabel { display: flex; justify-content: space-between; gap: 8px; }
 .progress progress { display: block; width: 100%; height: 12px; margin-top: 8px; accent-color: var(--text); }
 .uploadErrors { margin-bottom: 0; padding-left: 20px; overflow-wrap: anywhere; }
+
+.thumbnailButton {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.thumbnailButton:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.viewerDialog {
+  width: min(960px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.viewerDialog::backdrop { background: rgb(17 24 39 / 55%); }
+
+.viewerTitle { min-width: 0; overflow-wrap: anywhere; }
+.viewerTitle small { display: block; margin-top: 3px; color: var(--muted); }
+
+.viewerImage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(66dvh, 760px);
+  background: #0b1020;
+  color: #fff;
+}
+
+.viewerImage img { object-fit: contain; }
+.viewerUsed { filter: brightness(0.45); }
+
+.viewerControls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+}
+
+.viewerControls p { margin: 0; }
+.viewerControls button[aria-disabled="true"] { opacity: 0.55; cursor: default; }

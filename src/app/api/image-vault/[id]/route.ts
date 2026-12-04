@@ -8,12 +8,11 @@ export async function GET(request: Request, { params }: Context) {
   if (denied) return denied;
 
   const { id } = await params;
-  const preview = new URL(request.url).searchParams.get("preview") === "1";
+  const query = new URL(request.url).searchParams;
+  const preview = query.get("preview") === "1";
   const file = await openVaultImage(id, preview);
   if (!file) return vaultError("Image not found.", 404);
 
-  const filename = encodeURIComponent(file.image.name).replace(/['()*]/g,
-    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
   const headers = new Headers({
     "Cache-Control": "private, no-store",
     "Content-Type": preview ? "image/webp" : file.image.mime,
@@ -21,7 +20,9 @@ export async function GET(request: Request, { params }: Context) {
     "X-Content-Type-Options": "nosniff",
     "Cross-Origin-Resource-Policy": "same-origin",
   });
-  if (!preview) {
+  if (!preview && query.get("view") !== "1") {
+    const filename = encodeURIComponent(file.image.name).replace(/['()*]/g,
+      (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
     const fallback = file.image.name.replace(/[^a-zA-Z0-9._ -]/g, "_");
     headers.set("Content-Disposition", `attachment; filename="${fallback}"; filename*=UTF-8''${filename}`);
   }

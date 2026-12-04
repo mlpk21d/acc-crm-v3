@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
 import styles from "./gallery.module.css";
+import { VaultImageViewer } from "./image-viewer";
 
 const mutationHeaders = { "X-Image-Vault": "1" };
 
@@ -17,7 +18,28 @@ async function requestChange(url: string, method: string) {
   }
 }
 
-export function VaultCard({ image, canDelete }: { image: VaultImage; canDelete: boolean }) {
+export function VaultGallery({ images, canDelete, page, lastPage }: {
+  images: VaultImage[];
+  canDelete: boolean;
+  page: number;
+  lastPage: number;
+}) {
+  const [selection, setSelection] = useState<{ images: VaultImage[]; index: number } | null>(null);
+
+  return <>
+    <div className={styles.grid}>
+      {images.map((image, index) => <VaultCard key={`${image.id}:${image.used}`} image={image} canDelete={canDelete}
+        onView={(used) => {
+          const selectedImages = [...images];
+          selectedImages[index] = { ...image, used };
+          setSelection({ images: selectedImages, index });
+        }} />)}
+    </div>
+    {selection && <VaultImageViewer initial={{ ...selection, page, lastPage }} onClose={() => setSelection(null)} />}
+  </>;
+}
+
+function VaultCard({ image, canDelete, onView }: { image: VaultImage; canDelete: boolean; onView: (used: boolean) => void }) {
   const router = useRouter();
   const url = `/api/image-vault/${image.id}`;
   const [used, setUsed] = useState(image.used);
@@ -57,8 +79,11 @@ export function VaultCard({ image, canDelete }: { image: VaultImage; canDelete: 
   if (deleted) return null;
   return <article className={styles.card}>
     <div className={styles.thumbnail}>
-      <Image src={`${url}?preview=1`} alt={image.name} width={480} height={480} unoptimized
-        className={used ? styles.usedImage : undefined} />
+      <button type="button" className={styles.thumbnailButton} aria-haspopup="dialog" aria-label={`View ${image.name}`}
+        onClick={() => onView(used)}>
+        <Image src={`${url}?preview=1`} alt={image.name} width={480} height={480} unoptimized
+          className={used ? styles.usedImage : undefined} />
+      </button>
       <label className={styles.usedToggle}>
         <input type="checkbox" checked={used} disabled={pending} aria-label={`Mark ${image.name} as used`}
           onChange={(event) => void updateUsed(event.currentTarget.checked)} />
