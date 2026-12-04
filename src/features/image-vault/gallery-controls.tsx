@@ -14,12 +14,13 @@ import { VaultUpload } from "./upload-dialog";
 
 type View = "grid" | "list";
 
-export function VaultGallery({ images, canDelete, canEdit, canPublish, projects, projectId, unused, page, lastPage, total }: {
+export function VaultGallery({ images, canDelete, canEdit, canPublish, projects, filterProjects, projectId, unused, page, lastPage, total }: {
   images: VaultCatalogImage[];
   canDelete: boolean;
   canEdit: boolean;
   canPublish: boolean;
   projects: VaultProjectChoice[];
+  filterProjects: VaultProjectChoice[];
   projectId?: string;
   unused: boolean;
   page: number;
@@ -115,10 +116,10 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
             onClick={() => setDeleteTargets([...selection.values()])}>
             <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete All
           </button>}
-        {projects.length > 0 && <select aria-label="Filter by project" className={styles.viewSelect}
+        {filterProjects.length > 0 && <select aria-label="Filter by project" className={styles.viewSelect}
           value={projectId ?? ""} onChange={(event) => filter(event.currentTarget.value, unused)}>
           <option value="">All projects</option>
-          {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+          {filterProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
         </select>}
         <select aria-label="Gallery view" className={styles.viewSelect} value={view}
           onChange={(event) => setView(event.currentTarget.value === "list" ? "list" : "grid")}>
