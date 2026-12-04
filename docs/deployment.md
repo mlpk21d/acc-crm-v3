@@ -1,0 +1,63 @@
+# Deploy ACC CRM V3
+
+ACC CRM V3 uses the boilerplate's DigitalOcean deployment layout. Build on your local Linux or WSL machine with Node.js 24 and the Droplet's CPU architecture and libc. The server runs the prebuilt Next.js standalone package. Use the same SSH host and deployment user as the boilerplate.
+
+## One-time server setup
+
+Run your existing site-provisioning scripts for a separate site named `acc-crm-v3`. Give it its own PostgreSQL database and role, public hostname, TLS certificate, systemd service, and unused localhost port. The examples use `crm.example.com` and port `3001`. Use the port assigned by your provisioning script consistently in systemd, Nginx, and `APP_PORT` in `/etc/acc-crm-v3/site.conf`. The boilerplate's default Nginx upload alias should be omitted for CRM. Proposal images and invoice logos are stored in PostgreSQL and delivered through application routes.
+
+| Server path | Purpose |
+| --- | --- |
+| `/etc/acc-crm-v3/acc-crm-v3.env` | Production settings from [the env example](../deploy/env/acc-crm-v3.env.example) |
+| `/etc/acc-crm-v3/site.conf` | Provisioning metadata containing `APP_PORT=3001` or the assigned port |
+| `/etc/systemd/system/acc-crm-v3.service` | [systemd template](../deploy/systemd/acc-crm-v3.service) using the shared `appuser` |
+| `/etc/nginx/sites-available/acc-crm-v3` | [Nginx template](../deploy/nginx/acc-crm-v3.conf) before enabling HTTPS |
+| `/var/www/acc-crm-v3/releases/` | Versioned standalone releases owned by the deployment user |
+| `/var/www/acc-crm-v3/current` | Symlink to the active release |
+| `/var/www/acc-crm-v3/backups/` | Pre-release database dumps readable by the deployment user |
+
+Set both `APP_URL` and `BETTER_AUTH_URL` to the exact public HTTPS origin. Use CRM's database credentials and a unique Better Auth secret. Keep the environment and site metadata readable by the deployment user and the systemd runtime, with access limited to the operators and runtime that need it. Grant the deployment user passwordless `systemctl restart acc-crm-v3` and `systemctl stop acc-crm-v3` for activation and first-release recovery. The deployer, `appuser`, and Nginx need their respective access to the release tree. The host uses Node.js 24 at `/usr/bin/node`, PostgreSQL client tooling with `pg_dump`, rsync, curl, and the standard Ubuntu shell utilities.
+
+For an empty CRM database, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` before the first release. The installer creates the linked Better Auth credential and CRM Super Admin in one transaction. After confirming sign-in, remove `INITIAL_ADMIN_PASSWORD` from the production environment. Subsequent releases verify the existing linked administrator and preserve existing credentials.
+
+## Run a deployment
+
+Set these in your local `.env.local` alongside the CRM's development configuration. Existing shell environment variables take precedence.
+
+```dotenv
+DEPLOY_HOST=203.0.113.10
+DEPLOY_USER=deploy
+DEPLOY_PORT=22
+```
+
+Then run locally from the CRM repository.
+
+```bash
+git switch main
+git pull --ff-only
+npm ci
+npm run typecheck
+npm run build
+npm run deploy:package
+```
+
+Run the exact command printed by the package step.
+
+```bash
+npm run deploy:release -- .deploy/acc-crm-v3-20261203190000-abcd1234abcd-example1.tar.gz
+```
+
+The archive includes the standalone server, static assets, the CRM migration runner and SQL, and the bundled administrator check. The release client uploads over rsync/SSH and streams `install-release-remote.sh` to the shared server. The installer accepts the boilerplate's existing arguments and bootstrap bundle format. CRM releases supply a CRM-specific account check. Server-side migrations use the production CRM database and preserve its version/checksum history.
+
+The installer keeps the newest ten deployment dumps by default. It activates the release only after the backup, migrations, and account check succeed. It switches `current`, restarts systemd, and checks `/api/health/database` on the assigned localhost port. If startup or health verification fails, the installer restores the previous application release when available. Applied database migrations remain in place. Review migration compatibility with the previous release and use the pre-release dump for database recovery if needed.
+
+Optional overrides are `APP_ROOT`, `SERVICE_NAME`, `HEALTH_URL`, `ENV_FILE`, `SITE_CONFIG_FILE`, `BACKUP_DIR`, and `BACKUP_KEEP`. Use the per-site defaults when both apps share the server.
+
+## Verify on the server
+
+```bash
+systemctl status acc-crm-v3
+curl -fsS http://127.0.0.1:3001/api/health/database
+```
+
+Use the provisioned CRM port. Verify public HTTPS, login, a representative CRM record, and an authenticated proposal or invoice download. Confirm the login response carries `X-Robots-Tag: noindex, nofollow, noarchive` so the private CRM is excluded from search indexing.

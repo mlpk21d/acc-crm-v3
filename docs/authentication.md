@@ -59,24 +59,11 @@ INITIAL_ADMIN_NAME=Administrator
 
 The minimum password length is **8 characters** for both Better Auth and the bootstrap script. Use a longer, unique password for any real deployment.
 
-Then run `npm run auth:bootstrap-admin`. This command refuses to operate if
-either Better Auth users or CRM users already exist. It creates the
-Better Auth administrator through the supported CLI, verifies the account,
-and links it into `crm_users` as Super Admin. There is no automatic admin creation when
-the web server starts.
-
-**Security limitation:** The Better Auth CLI accepts unattended passwords
-as an argument, meaning the password can briefly appear in local process
-argument listings. Run only on a trusted local machine; secure `.env.local`
-(permission `chmod 600 .env.local`) and delete the
-`INITIAL_ADMIN_PASSWORD` line after a successful bootstrap. Do not store
-the actual password in Git. For higher-security environments, use the
-interactive `npm run auth:admin` workflow and then `auth:link-admin`.
-
-If Better Auth account creation succeeds but CRM linkage fails, do not rerun
-the bootstrap or reset records blindly. Inspect the existing records and use
-the separate `auth:link-admin` recovery command only after verifying the
-authentication account and expected authorization.
+Then run `npm run auth:bootstrap-admin`. It creates the verified Better Auth
+account, password credential, and CRM Super Admin together in one transaction.
+It refuses to run if either user store already contains users. Secure
+`.env.local` and remove `INITIAL_ADMIN_PASSWORD` once sign-in works. For the
+automatic first-release check, see the [production runbook](deployment.md).
 
 ## Security checklist
 

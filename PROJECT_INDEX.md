@@ -93,6 +93,20 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 
 Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden/page.tsx` (access denied). Route groups do not change public URLs.
 
+## Production deployment
+
+| Path | Purpose |
+| --- | --- |
+| `docs/deployment.md` | Shared-host provisioning, local commands, release verification, and recovery |
+| `scripts/deploy/package-release.sh` | Node 24 standalone archive with assets, migrations, and administrator check |
+| `scripts/deploy/deploy-release.sh` | Upload and invoke the installer over rsync/SSH |
+| `scripts/deploy/install-release-remote.sh` | Shared installer contract, backups, migrations, release switch, and health-based rollback |
+| `scripts/auth/bootstrap-admin.mjs` | First-user bootstrap and production check of a linked CRM administrator |
+| `deploy/` | CRM-specific environment, systemd, and Nginx examples |
+| `next.config.ts` | Standalone build, PDF tracing, and private CRM crawler headers |
+
+The installer uses the existing database health route and CRM migration ledger. No database index changes are required.
+
 ## Signup Links feature index
 
 | Path | Purpose |

@@ -52,3 +52,7 @@ npm run build
 - `/api/health/database`
 
 See `PROJECT_INDEX.md` for the maintained repository index.
+
+## Production deployment
+
+Build and package the standalone release locally, then deploy over SSH using the shared server workflow. See [the deployment runbook](docs/deployment.md) for setup and commands.

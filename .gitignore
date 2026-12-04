@@ -9,6 +9,7 @@
 
 # production
 /build
+/.deploy/
 
 # local environment
 .env
