@@ -76,3 +76,25 @@ curl -fsS http://127.0.0.1:3001/api/health/database
 ```
 
 Use the provisioned CRM port. Verify public HTTPS, login, a representative CRM record, and an authenticated proposal or invoice download. Confirm the login response carries `X-Robots-Tag: noindex, nofollow, noarchive` so the private CRM is excluded from search indexing.
+
+## Image Vault
+
+Before the first upload, create a private directory outside the release tree and give the service user access. Use the actual systemd user and group if they differ from `appuser`.
+
+```bash
+sudo install -d -o appuser -g appuser -m 0750 /var/www/acc-crm-v3/shared/image-vault
+```
+
+Add `IMAGE_VAULT_DIR=/var/www/acc-crm-v3/shared/image-vault` to the active service's environment file and restart the service. Copy the exact-match `/api/image-vault/upload` location from the [Nginx template](../deploy/nginx/acc-crm-v3.conf) into the active HTTPS server block. Reuse its actual upstream port. Run `sudo nginx -t && sudo systemctl reload nginx`. For this location, Nginx disables its request size cap and streams the request body to Next.js. Keep the vault directory private and include it in server file backups. PostgreSQL backup and release archives omit vault images and Used status.
+
+Administrators can select multiple files without an application file-count or byte limit. The browser queues one streamed request per image. Supported formats are JPEG, PNG, WebP, GIF, and AVIF, up to 100 megapixels per image for thumbnail processing. Other proxies in front of Nginx, including Cloudflare, may impose their own per-request limits.
+
+### Bot access
+
+Sign in with an active CRM account with the Authenticated role and send its Better Auth session cookie with requests. Keep the cookie private. All image paths are relative to the CRM origin.
+
+| Operation | Request |
+| --- | --- |
+| List images | `GET /api/image-vault?page=1`. Results include `images`, `total`, `page`, and `lastPage`. Each image includes `id`, `name`, `mime`, `used`, `downloadUrl`, and `thumbnailUrl`. |
+| Download | `GET` the returned `downloadUrl` to receive the original file. |
+| Mark used after posting | `PATCH /api/image-vault/{id}?used=true` with `X-Image-Vault: 1`. A successful update returns HTTP 204. Pass `used=false` to clear the shared status. |

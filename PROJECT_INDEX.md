@@ -1,6 +1,6 @@
 # ACC CRM V3 Project Index
 
-Last updated: 2026-11-26
+Last updated: 2026-12-04
 
 This file is the fast-entry index for the repository. Update it whenever routes,
 domain boundaries, database modules, or major shared components change.
@@ -87,6 +87,8 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/projects/new` | `src/app/(crm)/projects/new/page.tsx` | Create project |
 | `/projects/[id]` | `src/app/(crm)/projects/[id]/page.tsx` | Project detail |
 | `/projects/[id]/edit` | `src/app/(crm)/projects/[id]/edit/page.tsx` | Edit project |
+| `/image-vault` | `src/app/(crm)/image-vault/page.tsx` | Private image gallery with bulk upload, original downloads, shared Used status, and administrator deletion |
+| `/api/image-vault/*` | `src/app/api/image-vault/` | Session-authenticated gallery index, previews, downloads, and mutations for browser and bot clients |
 | `/settings` | `src/app/(crm)/settings/page.tsx` | Legacy dropdown categories and Settings tabs, including Contacts and J&K import |
 | `/settings/invitations` | `src/app/(crm)/settings/invitations/page.tsx` | Administrator-only Signup Links tab |
 | `/sign-up` | `src/app/sign-up/page.tsx` | Public invitation-only account creation |
@@ -94,6 +96,15 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/users/[id]/edit` | `src/app/(crm)/users/[id]/edit/page.tsx` | Admin-only role and permission editor |
 
 Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden/page.tsx` (access denied). Route groups do not change public URLs.
+
+## Image Vault
+
+| Path | Purpose |
+| --- | --- |
+| `src/features/image-vault/storage.ts` | Filesystem image index, originals, square WebP previews, and shared Used markers |
+| `src/features/image-vault/access.ts` | Gallery access for Authenticated, Admin, and Super Admin roles |
+| `src/features/image-vault/gallery-controls.tsx` | Bulk upload progress, download buttons, Used checkboxes, and administrator deletion |
+| `docs/deployment.md#image-vault` | Persistent disk and Nginx configuration, backup scope, and bot API |
 
 ## Production deployment
 
