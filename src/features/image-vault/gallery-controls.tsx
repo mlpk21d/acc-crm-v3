@@ -2,61 +2,122 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
+import { VaultDeleteDialog } from "./delete-dialog";
 import styles from "./gallery.module.css";
 import { VaultImageViewer } from "./image-viewer";
+import { VaultUpload } from "./upload-dialog";
 
-const mutationHeaders = { "X-Image-Vault": "1" };
+type View = "grid" | "list";
 
-async function requestChange(url: string, method: string) {
-  const response = await fetch(url, { method, headers: mutationHeaders });
-  if (!response.ok) {
-    const failure = await response.json().catch(() => null);
-    throw new Error(failure?.error || `Request failed (HTTP ${response.status}).`);
-  }
-}
-
-export function VaultGallery({ images, canDelete, page, lastPage }: {
+export function VaultGallery({ images, canDelete, page, lastPage, total }: {
   images: VaultImage[];
   canDelete: boolean;
   page: number;
   lastPage: number;
+  total: number;
 }) {
-  const [selection, setSelection] = useState<{ images: VaultImage[]; index: number } | null>(null);
+  const router = useRouter();
+  const [view, setView] = useState<View>("grid");
+  const [selection, setSelection] = useState(new Map<string, VaultImage>());
+  const [removed, setRemoved] = useState(new Set<string>());
+  const [deleteTargets, setDeleteTargets] = useState<VaultImage[] | null>(null);
+  const [viewer, setViewer] = useState<{ images: VaultImage[]; index: number } | null>(null);
+  const visible = images.filter(({ id }) => !removed.has(id));
+  const list = view === "list";
+
+  function select(image: VaultImage, checked: boolean) {
+    setSelection((previous) => {
+      const next = new Map(previous);
+      if (checked) next.set(image.id, image);
+      else next.delete(image.id);
+      return next;
+    });
+  }
+
+  function afterDelete(ids: string[]) {
+    setRemoved((previous) => new Set([...previous, ...ids]));
+    setSelection((previous) => {
+      const next = new Map(previous);
+      for (const id of ids) next.delete(id);
+      return next;
+    });
+    router.refresh();
+  }
+
+  const items = visible.map((image, index) =>
+    <VaultItem key={`${image.id}:${image.used}`} image={image} view={view} canDelete={canDelete}
+      selected={selection.has(image.id)} onSelect={(checked) => select(image, checked)}
+      onDelete={() => setDeleteTargets([image])}
+      onView={(used) => {
+        const selectedImages = [...visible];
+        selectedImages[index] = { ...image, used };
+        setViewer({ images: selectedImages, index });
+      }} />);
 
   return <>
-    <div className={styles.grid}>
-      {images.map((image, index) => <VaultCard key={`${image.id}:${image.used}`} image={image} canDelete={canDelete}
-        onView={(used) => {
-          const selectedImages = [...images];
-          selectedImages[index] = { ...image, used };
-          setSelection({ images: selectedImages, index });
-        }} />)}
+    <div className="page-heading">
+      <div><h1>Image Vault</h1><p>{total} {total === 1 ? "image" : "images"}</p></div>
+      <div className={styles.toolbar}>
+        {canDelete && list && selection.size > 1 &&
+          <button type="button" className={`${styles.button} ${styles.delete}`} aria-haspopup="dialog"
+            onClick={() => setDeleteTargets([...selection.values()])}>
+            <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete All
+          </button>}
+        <select aria-label="Gallery view" className={styles.viewSelect} value={view}
+          onChange={(event) => setView(event.currentTarget.value === "list" ? "list" : "grid")}>
+          <option value="grid">Grid</option>
+          <option value="list">List</option>
+        </select>
+        {canDelete && <VaultUpload page={page} />}
+      </div>
     </div>
-    {selection && <VaultImageViewer initial={{ ...selection, page, lastPage }} onClose={() => setSelection(null)} />}
+    {!visible.length ? <div className="content-card"><p className={styles.empty}>No images in the vault yet.</p></div>
+      : list ? <div className={styles.listPanel}>
+        <table className={styles.list} aria-label="Image Vault images">
+          <thead><tr>
+            {canDelete && <th scope="col">Select</th>}
+            <th scope="col">File name</th>
+            <th scope="col">Used</th>
+            <th scope="col">Download</th>
+            {canDelete && <th scope="col">Delete</th>}
+          </tr></thead>
+          <tbody>{items}</tbody>
+        </table>
+      </div> : <div className={styles.grid}>{items}</div>}
+    {viewer && <VaultImageViewer initial={{ ...viewer, page, lastPage }} onClose={() => setViewer(null)} />}
+    {canDelete && deleteTargets &&
+      <VaultDeleteDialog targets={deleteTargets} onDeleted={afterDelete} onClose={() => setDeleteTargets(null)} />}
   </>;
 }
 
-function VaultCard({ image, canDelete, onView }: { image: VaultImage; canDelete: boolean; onView: (used: boolean) => void }) {
+function VaultItem({ image, view, canDelete, selected, onSelect, onDelete, onView }: {
+  image: VaultImage;
+  view: View;
+  canDelete: boolean;
+  selected: boolean;
+  onSelect: (checked: boolean) => void;
+  onDelete: () => void;
+  onView: (used: boolean) => void;
+}) {
   const router = useRouter();
   const url = `/api/image-vault/${image.id}`;
   const [used, setUsed] = useState(image.used);
   const [pending, setPending] = useState(false);
-  const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState("");
-  const [deleteError, setDeleteError] = useState("");
-  const deleteDialog = useRef<HTMLDialogElement>(null);
-  const deleteTitle = useId();
-  const deleteDescription = useId();
 
   async function updateUsed(next: boolean) {
     setPending(true);
     setError("");
     setUsed(next);
     try {
-      await requestChange(`${url}?used=${next}`, "PATCH");
+      const response = await fetch(`${url}?used=${next}`, { method: "PATCH", headers: { "X-Image-Vault": "1" } });
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+        throw new Error(failure?.error || `Request failed (HTTP ${response.status}).`);
+      }
       router.refresh();
     } catch (error) {
       setUsed(!next);
@@ -66,23 +127,26 @@ function VaultCard({ image, canDelete, onView }: { image: VaultImage; canDelete:
     }
   }
 
-  async function remove() {
-    if (pending) return;
-    setPending(true);
-    setDeleteError("");
-    try {
-      await requestChange(url, "DELETE");
-      deleteDialog.current?.close();
-      setDeleted(true);
-      router.refresh();
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : "Unable to delete the image.");
-    } finally {
-      setPending(false);
-    }
-  }
+  const usedCheckbox = <input type="checkbox" checked={used} disabled={pending} aria-label={`Mark ${image.name} as used`}
+    onChange={(event) => void updateUsed(event.currentTarget.checked)} />;
+  const download = <a href={url} download className={styles.button} aria-label={`Download ${image.name}`}>
+    <ButtonIcon kind="download" style={{ marginInlineStart: 0 }} />Download
+  </a>;
+  const remove = canDelete && <button type="button" className={`${styles.button} ${styles.delete}`} disabled={pending}
+    aria-label={`Delete ${image.name}`} aria-haspopup="dialog" onClick={onDelete}>
+    <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete
+  </button>;
+  const errorMessage = error && <p className={styles.error} role="alert">{error}</p>;
 
-  if (deleted) return null;
+  if (view === "list") return <tr>
+    {canDelete && <td><input type="checkbox" checked={selected} aria-label={`Select ${image.name}`}
+      onChange={(event) => onSelect(event.currentTarget.checked)} /></td>}
+    <th scope="row">{image.name}{errorMessage}</th>
+    <td>{usedCheckbox}</td>
+    <td>{download}</td>
+    {canDelete && <td>{remove}</td>}
+  </tr>;
+
   return <article className={styles.card}>
     <div className={styles.thumbnail}>
       <button type="button" className={styles.thumbnailButton} aria-haspopup="dialog" aria-label={`View ${image.name}`}
@@ -90,47 +154,12 @@ function VaultCard({ image, canDelete, onView }: { image: VaultImage; canDelete:
         <Image src={`${url}?preview=1`} alt={image.name} width={480} height={480} unoptimized
           className={used ? styles.usedImage : undefined} />
       </button>
-      <label className={styles.usedToggle}>
-        <input type="checkbox" checked={used} disabled={pending} aria-label={`Mark ${image.name} as used`}
-          onChange={(event) => void updateUsed(event.currentTarget.checked)} />
-        Used
-      </label>
+      <label className={styles.usedToggle}>{usedCheckbox}Used</label>
     </div>
     <div className={styles.details}>
       <div className={styles.filename} title={image.name}>{image.name}</div>
-      <div className={styles.actions}>
-        <a href={url} download className={styles.button} aria-label={`Download ${image.name}`}>
-          <ButtonIcon kind="download" style={{ marginInlineStart: 0 }} />Download
-        </a>
-        {canDelete && <button type="button" className={`${styles.button} ${styles.delete}`} disabled={pending}
-          aria-label={`Delete ${image.name}`} aria-haspopup="dialog" onClick={() => {
-            setDeleteError("");
-            deleteDialog.current?.showModal();
-          }}>
-          <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete
-        </button>}
-      </div>
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      <div className={styles.actions}>{download}{remove}</div>
+      {errorMessage}
     </div>
-    {canDelete && <dialog ref={deleteDialog} className={styles.compactDialog}
-      aria-labelledby={deleteTitle} aria-describedby={deleteDescription}
-      onCancel={(event) => { if (pending) event.preventDefault(); }}>
-      <header className={styles.dialogHeader}><h2 id={deleteTitle}>Delete image?</h2></header>
-      <div className={styles.dialogBody}>
-        <p id={deleteDescription} className={styles.deleteMessage}>
-          Permanently delete <strong>{image.name}</strong> from Image Vault?
-        </p>
-        {deleteError && <p className={styles.error} role="alert">{deleteError}</p>}
-        <div className={styles.dialogActions}>
-          <button type="button" className={styles.button} disabled={pending} onClick={() => deleteDialog.current?.close()}>
-            <ButtonIcon kind="close" style={{ marginInlineStart: 0 }} />Cancel
-          </button>
-          <button type="button" className={`${styles.button} ${styles.deleteConfirm}`} disabled={pending}
-            onClick={() => void remove()}>
-            <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />{pending ? "Deleting…" : "Delete Image"}
-          </button>
-        </div>
-      </div>
-    </dialog>}
   </article>;
 }

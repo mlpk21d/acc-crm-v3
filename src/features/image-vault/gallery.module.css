@@ -199,3 +199,50 @@
 
 .viewerControls p { margin: 0; }
 .viewerControls button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewSelect {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.listPanel {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.list thead { background: #f3f4f6; }
+.list tbody tr:nth-child(odd) { background: #fff; }
+.list tbody tr:nth-child(even) { background: #f3f4f6; }
+
+.list :is(th, td) {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.list tbody tr:last-child > * { border-bottom: 0; }
+.list th[scope="row"] { width: 100%; font-weight: 500; overflow-wrap: anywhere; }
+.list th[scope="col"] { white-space: nowrap; }
+.list input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--text); }
+.list .button { padding: 4px 8px; }
+.deleteProgress { margin-top: 12px; }
