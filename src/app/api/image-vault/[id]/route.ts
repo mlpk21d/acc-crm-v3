@@ -21,9 +21,10 @@ export async function GET(request: Request, { params }: Context) {
     "Cross-Origin-Resource-Policy": "same-origin",
   });
   if (!preview && query.get("view") !== "1") {
-    const filename = encodeURIComponent(file.image.name).replace(/['()*]/g,
+    const name = file.image.mime === "image/jpeg" ? file.image.name.replace(/\.[^.]+$/, ".jpg") : file.image.name;
+    const filename = encodeURIComponent(name).replace(/['()*]/g,
       (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
-    const fallback = file.image.name.replace(/[^a-zA-Z0-9._ -]/g, "_");
+    const fallback = name.replace(/[^a-zA-Z0-9._ -]/g, "_");
     headers.set("Content-Disposition", `attachment; filename="${fallback}"; filename*=UTF-8''${filename}`);
   }
   return new Response(file.stream, { headers });

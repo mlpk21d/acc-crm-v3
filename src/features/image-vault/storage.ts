@@ -13,12 +13,13 @@ import { vaultUploadMaxBytes } from "./upload-limit";
 const imageIdPattern = /^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const pageSize = 50;
 const maxInputPixels = 100_000_000;
-const formats = {
-  jpeg: { mime: "image/jpeg", extension: "jpg" },
-  png: { mime: "image/png", extension: "png" },
-  webp: { mime: "image/webp", extension: "webp" },
-  gif: { mime: "image/gif", extension: "gif" },
-  avif: { mime: "image/avif", extension: "avif" },
+const maxFullEdge = 2400;
+const sourceExtensions = {
+  jpeg: "jpg",
+  png: "png",
+  webp: "webp",
+  gif: "gif",
+  avif: "avif",
 } as const;
 
 type ImageMetadata = { name: string; mime: string };
@@ -86,18 +87,18 @@ export async function listVaultImages(value: string | null | undefined) {
   return { images: images.filter((image) => image !== null), page, lastPage, total: sorted.length };
 }
 
-async function createPreview(original: string) {
-  const image = sharp(original, { limitInputPixels: maxInputPixels, failOn: "warning" });
+async function optimizeImage(source: string, fullImage: string) {
+  const image = sharp(source, { limitInputPixels: maxInputPixels, failOn: "warning" }).autoOrient();
   try {
     const { format, compression } = await image.metadata();
     const key = format === "heif" && compression === "av1" ? "avif" : format;
     if (key !== "jpeg" && key !== "png" && key !== "webp" && key !== "gif" && key !== "avif") {
       throw new InvalidVaultImage("Choose a JPEG, PNG, WebP, GIF, or AVIF image.");
     }
-    // Keep the optimized preview in memory. Its output is bounded to a 480px square.
-    const preview = await image.autoOrient().resize(480, 480, { fit: "cover" })
-      .webp({ quality: 82 }).toBuffer();
-    return { format: formats[key], preview };
+    await image.clone().resize(maxFullEdge, maxFullEdge, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(fullImage);
+    const preview = await image.resize(480, 480, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
+    return { sourceExtension: sourceExtensions[key], preview };
   } catch (error) {
     if (error instanceof InvalidVaultImage) throw error;
     throw new InvalidVaultImage("The image could not be read. Check the file and its dimensions (up to 100 megapixels).");
@@ -167,14 +168,15 @@ export async function storeVaultImage(body: NonNullable<Request["body"]>, filena
   const staging = await mkdtemp(join(directory, ".upload-"));
   const id = `${Date.now()}-${randomUUID()}`;
   try {
-    const original = join(staging, "original");
+    const source = join(staging, ".incoming");
     const thumbnail = join(staging, "thumbnail.webp");
-    await pipeline(uploadChunks(body), createWriteStream(original, { mode: 0o640 }), { signal });
-    const { format, preview } = await createPreview(original);
+    await pipeline(uploadChunks(body), createWriteStream(source, { mode: 0o640 }), { signal });
+    const { sourceExtension, preview } = await optimizeImage(source, join(staging, "full.jpg"));
+    await rm(source);
     const stem = filename.split(/[\\/]/).at(-1)?.replace(/[\u0000-\u001f\u007f]/g, "")
       .replace(/\.[^.]+$/, "").trim();
-    const name = `${Array.from(stem || "image").slice(0, 160).join("")}.${format.extension}`;
-    const metadata = { name, mime: format.mime };
+    const name = `${Array.from(stem || "image").slice(0, 160).join("")}.${sourceExtension}`;
+    const metadata = { name, mime: "image/jpeg" };
     await writeFile(thumbnail, preview, { mode: 0o640 });
     await writeFile(join(staging, "metadata.json"), JSON.stringify(metadata), { mode: 0o640 });
     const published = await publishImage(directory, staging, id, name, signal);
@@ -190,7 +192,11 @@ export async function openVaultImage(id: string, preview: boolean) {
   const image = await readImage(directory, id);
   if (!image) return null;
   try {
-    const file = await open(join(directory, preview ? "thumbnail.webp" : "original"), "r");
+    const file = preview ? await open(join(directory, "thumbnail.webp"), "r")
+      : await open(join(directory, "full.jpg"), "r").catch((error: unknown) => {
+        if (isMissing(error)) return open(join(directory, "original"), "r");
+        throw error;
+      });
     try {
       const { size } = await file.stat();
       return { image, size, stream: Readable.toWeb(file.createReadStream()) as unknown as ReadableStream<Uint8Array> };

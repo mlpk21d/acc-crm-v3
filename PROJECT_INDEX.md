@@ -87,7 +87,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/projects/new` | `src/app/(crm)/projects/new/page.tsx` | Create project |
 | `/projects/[id]` | `src/app/(crm)/projects/[id]/page.tsx` | Project detail |
 | `/projects/[id]/edit` | `src/app/(crm)/projects/[id]/edit/page.tsx` | Edit project |
-| `/image-vault` | `src/app/(crm)/image-vault/page.tsx` | Permission-gated grid and list views with a full-image viewer, 95 MB upload dialog, original downloads, shared Used status, and administrator bulk deletion |
+| `/image-vault` | `src/app/(crm)/image-vault/page.tsx` | Permission-gated grid and list views with a full-image viewer, 95 MB upload dialog, optimized JPEG downloads, shared Used status, and administrator bulk deletion |
 | `/api/image-vault/*` | `src/app/api/image-vault/` | Session-authenticated gallery index, previews, downloads, and mutations for browser and bot clients |
 | `/settings` | `src/app/(crm)/settings/page.tsx` | Legacy dropdown categories and Settings tabs, including Contacts and J&K import |
 | `/settings/invitations` | `src/app/(crm)/settings/invitations/page.tsx` | Administrator-only Signup Links tab |
@@ -101,7 +101,7 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 
 | Path | Purpose |
 | --- | --- |
-| `src/features/image-vault/storage.ts` | Filesystem image index, case-insensitive filename deduplication, originals, square WebP previews, and shared Used markers |
+| `src/features/image-vault/storage.ts` | Filesystem image index, case-insensitive filename deduplication, optimized full JPEGs, square WebP previews, and shared Used markers |
 | `src/features/auth/permissions.ts` and `src/db/migrations/0036_image_vault_permission.sql` | Editable Image Vault view grant shared by sidebar, page, and APIs |
 | `src/features/image-vault/upload-limit.ts` | Shared upload cap for the bulk selection and upload endpoint |
 | `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts with 50 images per page, page-wide selection, download buttons, and Used checkboxes |

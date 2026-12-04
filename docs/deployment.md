@@ -91,6 +91,8 @@ Add `IMAGE_VAULT_DIR=/var/www/acc-crm-v3/shared/image-vault` to the active servi
 
 Administrators can drop or select up to 95 MB of images per batch in the upload dialog. The browser checks the combined size before sending any files and queues one streamed request per image. The server enforces the same byte limit on each upload request. Supported formats are JPEG, PNG, WebP, GIF, and AVIF, up to 100 megapixels per image for thumbnail processing. Other proxies in front of Nginx, including Cloudflare, may impose their own per-request limits.
 
+New uploads store an optimized JPEG at quality 82 with a maximum edge of 2,400 pixels, plus a 480 × 480 WebP thumbnail. The input is temporary and is removed before the files are published in the vault. The gallery retains the upload name for filename deduplication, and full-image downloads use the JPEG extension. The JPEG uses a white background for transparent pixels and the first frame of animated sources.
+
 ### Bot access
 
 Sign in with an active CRM account with Image Vault access and send its Better Auth session cookie with requests. Keep the cookie private. All image paths are relative to the CRM origin.
@@ -98,5 +100,5 @@ Sign in with an active CRM account with Image Vault access and send its Better A
 | Operation | Request |
 | --- | --- |
 | List images | `GET /api/image-vault?page=1`. Results include `images`, `total`, `page`, and `lastPage`. Each image includes `id`, `name`, `mime`, `used`, `downloadUrl`, and `thumbnailUrl`. |
-| Download | `GET` the returned `downloadUrl` to receive the original file. |
+| Download | `GET` the returned `downloadUrl` to receive the full web image. New uploads return optimized JPEGs. |
 | Mark used after posting | `PATCH /api/image-vault/{id}?used=true` with `X-Image-Vault: 1`. A successful update returns HTTP 204. Pass `used=false` to clear the shared status. |
