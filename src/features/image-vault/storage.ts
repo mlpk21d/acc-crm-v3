@@ -11,7 +11,7 @@ import { getDbPool } from "@/lib/db";
 import { vaultUploadMaxBytes } from "./upload-limit";
 
 const imageIdPattern = /^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const pageSize = 24;
+const pageSize = 50;
 const maxInputPixels = 100_000_000;
 const formats = {
   jpeg: { mime: "image/jpeg", extension: "jpg" },

@@ -104,7 +104,7 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 | `src/features/image-vault/storage.ts` | Filesystem image index, case-insensitive filename deduplication, originals, square WebP previews, and shared Used markers |
 | `src/features/auth/permissions.ts` and `src/db/migrations/0036_image_vault_permission.sql` | Editable Image Vault view grant shared by sidebar, page, and APIs |
 | `src/features/image-vault/upload-limit.ts` | Shared upload cap for the bulk selection and upload endpoint |
-| `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts, image selection, download buttons, and Used checkboxes |
+| `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts with 50 images per page, page-wide selection, download buttons, and Used checkboxes |
 | `src/features/image-vault/delete-dialog.tsx` | Shared confirmation for single and bulk deletion, with progress and retry for failed images |
 | `src/features/image-vault/image-viewer.tsx` | Full-image modal with keyboard and button navigation across gallery pages and dimming for Used images |
 | `src/features/image-vault/upload-dialog.tsx` | Drag-and-drop and file picker with batch progress and automatic gallery refresh |

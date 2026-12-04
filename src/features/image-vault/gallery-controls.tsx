@@ -27,12 +27,16 @@ export function VaultGallery({ images, canDelete, page, lastPage, total }: {
   const [viewer, setViewer] = useState<{ images: VaultImage[]; index: number } | null>(null);
   const visible = images.filter(({ id }) => !removed.has(id));
   const list = view === "list";
+  const selectedOnPage = visible.filter(({ id }) => selection.has(id)).length;
+  const allOnPageSelected = visible.length > 0 && selectedOnPage === visible.length;
 
-  function select(image: VaultImage, checked: boolean) {
+  function select(targets: VaultImage[], checked: boolean) {
     setSelection((previous) => {
       const next = new Map(previous);
-      if (checked) next.set(image.id, image);
-      else next.delete(image.id);
+      for (const image of targets) {
+        if (checked) next.set(image.id, image);
+        else next.delete(image.id);
+      }
       return next;
     });
   }
@@ -49,7 +53,7 @@ export function VaultGallery({ images, canDelete, page, lastPage, total }: {
 
   const items = visible.map((image, index) =>
     <VaultItem key={`${image.id}:${image.used}`} image={image} view={view} canDelete={canDelete}
-      selected={selection.has(image.id)} onSelect={(checked) => select(image, checked)}
+      selected={selection.has(image.id)} onSelect={(checked) => select([image], checked)}
       onDelete={() => setDeleteTargets([image])}
       onView={(used) => {
         const selectedImages = [...visible];
@@ -78,7 +82,14 @@ export function VaultGallery({ images, canDelete, page, lastPage, total }: {
       : list ? <div className={styles.listPanel}>
         <table className={styles.list} aria-label="Image Vault images">
           <thead><tr>
-            {canDelete && <th scope="col">Select</th>}
+            {canDelete && <th scope="col">
+              <label className={styles.selectColumn}>
+                <input type="checkbox" aria-label="Select all images on this page" checked={allOnPageSelected}
+                  ref={(input) => { if (input) input.indeterminate = selectedOnPage > 0 && !allOnPageSelected; }}
+                  onChange={(event) => select(visible, event.currentTarget.checked)} />
+                Select
+              </label>
+            </th>}
             <th scope="col">File name</th>
             <th scope="col">Used</th>
             <th scope="col">Download</th>

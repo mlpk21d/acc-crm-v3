@@ -204,11 +204,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .viewSelect {
   min-height: 34px;
+  cursor: pointer;
   padding: 6px 10px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -243,7 +245,9 @@
 .list tbody tr:last-child > * { border-bottom: 0; }
 .list th[scope="row"] { width: 100%; font-weight: 500; overflow-wrap: anywhere; }
 .list th[scope="col"] { white-space: nowrap; }
-.list input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--text); }
+.list input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--text); cursor: pointer; }
+.list input:disabled { cursor: wait; }
+.selectColumn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .list .button { padding: 4px 8px; }
 .deleteProgress { margin-top: 12px; }
 
