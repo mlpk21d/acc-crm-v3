@@ -351,7 +351,7 @@ async function saveCropRecord(client: PoolClient, id: string, info: CropInfo) {
     crop_top=EXCLUDED.crop_top,crop_units=EXCLUDED.crop_units,crop_version=EXCLUDED.crop_version`,
     [id, info.crop.left, info.crop.top, info.crop.units, info.version]);
 }
-export async function vaultCrop(id: string, action: "info" | "image" | "source" | "save", requested?: Crop & { version: string }) {
+export async function vaultCrop(id: string, action: "info" | "image" | "source" | "save" | "head", requested?: Crop & { version: string }) {
   if (!isVaultImageId(id)) return null;
   const directory = join(root(), id);
   const client = await getDbPool().connect();
@@ -384,11 +384,12 @@ export async function vaultCrop(id: string, action: "info" | "image" | "source" 
       finally { await rm(temp, { force: true }); }
     }
     if (!prior || action === "save") await saveCropRecord(client, id, info);
-    if (action === "image" || action === "source") opened = await open(action === "source" ? source : target, "r");
+    if (action === "image" || action === "source" || action === "head") opened = await open(action === "source" ? source : target, "r");
     const size = opened ? (await opened.stat()).size : 0;
     await client.query("COMMIT");
     committed = true;
     if (action === "save" && prior) await rm(join(directory, cropFilename(prior.version)), { force: true }).catch(console.error);
+    if (action === "head" && opened) { await opened.close(); opened = undefined; }
     const stream = opened ? Readable.toWeb(opened.createReadStream()) as unknown as ReadableStream<Uint8Array> : null;
     opened = undefined;
     return { info, image, size, stream };
