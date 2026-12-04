@@ -67,7 +67,9 @@ export function canChangeUserRole(actorRole: CrmRole, currentRole: CrmRole, next
   if (!isAdministrator(actorRole) || currentRole === "super_admin" || nextRole === "super_admin") return false;
   if (nextRole === currentRole) return true;
   if (nextRole === "manager" || nextRole === "staff") return false;
-  return actorRole === "super_admin" || (currentRole !== "admin" && nextRole !== "admin");
+  // Admins may assign or remove Admin roles, including on other Admin accounts.
+  // The permanent Super Admin remains unassignable and uneditable.
+  return true;
 }
 
 function moduleOverride(access: CrmAccess, module: ManagedModule): boolean | null | undefined {
