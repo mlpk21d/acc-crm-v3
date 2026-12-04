@@ -1,0 +1,184 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background: var(--background);
+}
+
+.content {
+  width: 100%;
+  max-width: 448px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.header h1 {
+  width: 100%;
+  margin: 0 0 16px;
+}
+
+.logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 144px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.header p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.required {
+  margin-inline-start: 2px;
+  color: #e11d48;
+}
+
+.input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.input:focus {
+  border-color: var(--text);
+  outline: 1px solid var(--text);
+}
+
+.passwordField {
+  position: relative;
+}
+
+.passwordField input {
+  padding-inline-end: 50px;
+}
+
+.passwordToggle {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-end: 4px;
+  display: grid;
+  width: 40px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.passwordToggle:hover {
+  background: var(--background);
+  color: var(--text);
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  color: #374151;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.remember input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--text);
+  cursor: pointer;
+}
+
+.error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--surface);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.submit:hover:not(:disabled) {
+  background: #1f2937;
+}
+
+.submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.footer {
+  margin: 24px 0 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@media (min-width: 640px) {
+  .form {
+    padding: 32px;
+  }
+}

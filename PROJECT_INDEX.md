@@ -45,7 +45,9 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `docs/authentication.md` | Setup sequence, security constraints, local CSRF policy and verification checklist |
 | `src/features/auth/session.ts` | Session-to-CRM-user authorization lookup |
 | `src/features/auth/permissions.ts` | Role defaults, protected Super Admin access, and per-user module access |
-| `src/features/auth/login-form.tsx` | Email/password sign-in form; distinguishes cross-site navigation security rejection from credential errors |
+| `src/app/login/page.tsx` | Public sign-in page with the legacy ACC logo, centered form, and invitation instructions |
+| `src/features/auth/login-form.tsx` | Email/password sign-in with password visibility, remembered sessions, and credential feedback |
+| `src/features/auth/login.module.css` | Responsive sign-in card and form styles |
 | `src/features/auth/sign-out-button.tsx` | Session sign-out in CRM header |
 | `src/app/api/auth/access/route.ts` | No-store check of active CRM session authorization |
 | `tests/auth-permissions.test.mjs` | Node test of role permission matrix |
