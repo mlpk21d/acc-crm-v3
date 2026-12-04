@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ButtonIcon } from "@/components/button-icon";
 import { isAdministrator } from "@/features/auth/permissions";
-import { requireCrmUser } from "@/features/auth/session";
-import { canBrowseImageVault } from "@/features/image-vault/access";
-import { VaultCard, VaultUpload } from "@/features/image-vault/gallery-controls";
+import { requirePermission } from "@/features/auth/session";
+import { VaultCard } from "@/features/image-vault/gallery-controls";
+import { VaultUpload } from "@/features/image-vault/upload-dialog";
 import styles from "@/features/image-vault/gallery.module.css";
 import { listVaultImages } from "@/features/image-vault/storage";
 
 export default async function ImageVaultPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const user = await requireCrmUser();
-  if (!canBrowseImageVault(user.role)) redirect("/forbidden");
+  const user = await requirePermission("image_vault:read");
 
   const admin = isAdministrator(user.role);
   const { images, total, page, lastPage } = await listVaultImages((await searchParams).page);

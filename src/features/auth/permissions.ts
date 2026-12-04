@@ -15,6 +15,7 @@ const modulePermissions = {
   proposals: ["proposals:read", "proposals:write"],
   door_orders: ["door_orders:read", "door_orders:write"],
   files: ["files:read"],
+  image_vault: ["image_vault:read"],
   roles: ["roles:read"],
   permissions: ["permissions:manage"],
   settings: ["settings:manage"],
@@ -24,7 +25,7 @@ export type ManagedModule = keyof typeof modulePermissions;
 export const managedModules = Object.keys(modulePermissions) as ManagedModule[];
 export const managedModuleLabels: Record<ManagedModule, string> = {
   contacts: "Contacts", projects: "Projects", vendors: "Vendors", invoices: "Invoices",
-  proposals: "Proposals", door_orders: "Door Orders", files: "Files", roles: "Roles", permissions: "Permissions", settings: "Settings",
+  proposals: "Proposals", door_orders: "Door Orders", files: "Files", image_vault: "Image Vault", roles: "Roles", permissions: "Permissions", settings: "Settings",
 };
 
 export type CrmAccess = {
@@ -40,7 +41,7 @@ const legacyRead: CrmPermission[] = [
 ];
 
 const permissions: Record<Exclude<CrmRole, "admin" | "super_admin">, ReadonlySet<CrmPermission>> = {
-  authenticated: new Set(),
+  authenticated: new Set(["image_vault:read"]),
   manager: new Set([...legacyRead, "contacts:write", "projects:write", "invoices:write", "door_orders:write"]),
   staff: new Set(legacyRead),
 };

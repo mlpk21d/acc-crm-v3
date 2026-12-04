@@ -79,6 +79,8 @@ Use the provisioned CRM port. Verify public HTTPS, login, a representative CRM r
 
 ## Image Vault
 
+Deploy with `DEPLOY_SKIP_DB=0` to apply migration `0036_image_vault_permission.sql` before saving Image Vault permissions in Edit User. Authenticated and Admin accounts retain their default access. Use the Image Vault toggle to revoke or restore access for an editable account.
+
 Before the first upload, create a private directory outside the release tree and give the service user access. Use the actual systemd user and group if they differ from `appuser`.
 
 ```bash
@@ -87,11 +89,11 @@ sudo install -d -o appuser -g appuser -m 0750 /var/www/acc-crm-v3/shared/image-v
 
 Add `IMAGE_VAULT_DIR=/var/www/acc-crm-v3/shared/image-vault` to the active service's environment file and restart the service. Copy the exact-match `/api/image-vault/upload` location from the [Nginx template](../deploy/nginx/acc-crm-v3.conf) into the active HTTPS server block. Reuse its actual upstream port. Run `sudo nginx -t && sudo systemctl reload nginx`. For this location, Nginx caps each request at 95 MB (95,000,000 bytes) and streams the request body to Next.js. Keep the vault directory private and include it in server file backups. PostgreSQL backup and release archives omit vault images and Used status.
 
-Administrators can select up to 95 MB of images per batch. The browser checks the combined size before sending any files and queues one streamed request per image. The server enforces the same byte limit on each upload request. Supported formats are JPEG, PNG, WebP, GIF, and AVIF, up to 100 megapixels per image for thumbnail processing. Other proxies in front of Nginx, including Cloudflare, may impose their own per-request limits.
+Administrators can drop or select up to 95 MB of images per batch in the upload dialog. The browser checks the combined size before sending any files and queues one streamed request per image. The server enforces the same byte limit on each upload request. Supported formats are JPEG, PNG, WebP, GIF, and AVIF, up to 100 megapixels per image for thumbnail processing. Other proxies in front of Nginx, including Cloudflare, may impose their own per-request limits.
 
 ### Bot access
 
-Sign in with an active CRM account with the Authenticated role and send its Better Auth session cookie with requests. Keep the cookie private. All image paths are relative to the CRM origin.
+Sign in with an active CRM account with Image Vault access and send its Better Auth session cookie with requests. Keep the cookie private. All image paths are relative to the CRM origin.
 
 | Operation | Request |
 | --- | --- |

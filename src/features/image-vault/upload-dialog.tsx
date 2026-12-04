@@ -1,0 +1,144 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState } from "react";
+import { ButtonIcon } from "@/components/button-icon";
+import styles from "./gallery.module.css";
+import { vaultUploadLimitLabel, vaultUploadMaxBytes } from "./upload-limit";
+
+function uploadImage(file: File, onProgress: (loaded: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.upload.onprogress = (event) => onProgress(event.loaded);
+    request.open("POST", `/api/image-vault/upload?name=${encodeURIComponent(file.name)}`);
+    request.setRequestHeader("X-Image-Vault", "1");
+    request.responseType = "json";
+    request.onload = () => {
+      if (request.status === 201) resolve();
+      else reject(new Error(request.response?.error || `Upload failed (HTTP ${request.status}).`));
+    };
+    request.onerror = () => reject(new Error("The connection was interrupted."));
+    request.send(file);
+  });
+}
+
+export function VaultUpload({ page }: { page: number }) {
+  const input = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const running = useRef(false);
+  const router = useRouter();
+  const titleId = useId();
+  const progressId = useId();
+  const [dragging, setDragging] = useState(false);
+  const [progress, setProgress] = useState<{ message: string; percent: number } | null>(null);
+  const [result, setResult] = useState("");
+  const [failures, setFailures] = useState<string[]>([]);
+
+  async function upload(files: File[]) {
+    if (!files.length || running.current) return;
+    setResult("");
+    setFailures([]);
+    const totalBytes = files.reduce((total, file) => total + file.size, 0);
+    if (totalBytes > vaultUploadMaxBytes) {
+      setFailures([`The selected images exceed the ${vaultUploadLimitLabel} bulk upload limit. Choose a smaller batch.`]);
+      return;
+    }
+
+    running.current = true;
+    let settledBytes = 0;
+    const errors: string[] = [];
+    for (const [index, file] of files.entries()) {
+      const status = `image ${index + 1} of ${files.length}`;
+      function updateProgress(loaded: number) {
+        const fraction = totalBytes ? (settledBytes + Math.min(loaded, file.size)) / totalBytes : index / files.length;
+        setProgress({
+          message: loaded > 0 && loaded >= file.size ? `Saving ${status}…` : `Uploading ${status}…`,
+          percent: Math.min(99, Math.floor(fraction * 100)),
+        });
+      }
+
+      updateProgress(0);
+      try {
+        await uploadImage(file, updateProgress);
+      } catch (error) {
+        errors.push(`${file.name} — ${error instanceof Error ? error.message : "Upload failed."}`);
+      }
+      settledBytes += file.size;
+    }
+
+    running.current = false;
+    setProgress(null);
+    const saved = files.length - errors.length;
+    if (errors.length) {
+      setResult(`${saved} of ${files.length} ${files.length === 1 ? "image" : "images"} uploaded.`);
+      setFailures(errors);
+    } else {
+      dialog.current?.close();
+    }
+    if (saved && page > 1) router.replace("/image-vault");
+    else if (saved) router.refresh();
+  }
+
+  return <>
+    <button type="button" className={`${styles.button} ${styles.primary}`} aria-haspopup="dialog"
+      onClick={() => {
+        setResult("");
+        setFailures([]);
+        setDragging(false);
+        dialog.current?.showModal();
+      }}>
+      <ButtonIcon kind="upload" style={{ marginInlineStart: 0 }} />Upload Images
+    </button>
+    <dialog ref={dialog} className={styles.uploadDialog} aria-labelledby={titleId}
+      onDragOver={(event) => event.preventDefault()} onDrop={(event) => event.preventDefault()}
+      onCancel={(event) => { if (running.current) event.preventDefault(); }}>
+      <header className={styles.dialogHeader}>
+        <h2 id={titleId}>Upload Images</h2>
+        <button type="button" className={styles.button} disabled={progress !== null}
+          onClick={() => dialog.current?.close()}>
+          <ButtonIcon kind="close" style={{ marginInlineStart: 0 }} />Close
+        </button>
+      </header>
+      <div className={styles.dialogBody}>
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden ref={input}
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = "";
+            void upload(files);
+          }} />
+        <div className={styles.dropZone} data-dragging={dragging}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = running.current ? "none" : "copy";
+            if (!running.current) setDragging(true);
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            void upload(Array.from(event.dataTransfer.files));
+          }}>
+          {progress ? <div className={styles.progress}>
+            <div className={styles.progressLabel}>
+              <span id={progressId} role="status">{progress.message}</span>
+              <span aria-hidden="true">{progress.percent}%</span>
+            </div>
+            <progress aria-labelledby={progressId} value={progress.percent} max={100} />
+          </div> : <>
+            <p>Drag and drop images here</p>
+            <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => input.current?.click()}>
+              <ButtonIcon kind="upload" style={{ marginInlineStart: 0 }} />Choose Files
+            </button>
+            <small>Up to {vaultUploadLimitLabel} per batch</small>
+          </>}
+        </div>
+        {result && <p role="status">{result}</p>}
+        {failures.length > 0 && <ul className={styles.uploadErrors} role="alert" aria-label="Upload errors">
+          {failures.map((failure, index) => <li key={index}>{failure}</li>)}
+        </ul>}
+      </div>
+    </dialog>
+  </>;
+}

@@ -2,72 +2,19 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
-import { vaultUploadLimitLabel, vaultUploadMaxBytes } from "./upload-limit";
 import styles from "./gallery.module.css";
 
 const mutationHeaders = { "X-Image-Vault": "1" };
 
-async function requestChange(url: string, method: string, body?: File) {
-  const response = await fetch(url, { method, headers: mutationHeaders, body });
+async function requestChange(url: string, method: string) {
+  const response = await fetch(url, { method, headers: mutationHeaders });
   if (!response.ok) {
     const failure = await response.json().catch(() => null);
     throw new Error(failure?.error || `Request failed (HTTP ${response.status}).`);
   }
-}
-
-export function VaultUpload({ page }: { page: number }) {
-  const input = useRef<HTMLInputElement>(null);
-  const router = useRouter();
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState("");
-  const [failures, setFailures] = useState<string[]>([]);
-
-  async function upload(files: File[]) {
-    if (!files.length) return;
-    setFailures([]);
-    if (files.reduce((total, file) => total + file.size, 0) > vaultUploadMaxBytes) {
-      setProgress(`The selected images exceed the ${vaultUploadLimitLabel} bulk upload limit. Choose a smaller batch.`);
-      return;
-    }
-    setUploading(true);
-    const errors: string[] = [];
-
-    for (const [index, file] of files.entries()) {
-      setProgress(`Uploading ${index + 1} of ${files.length}…`);
-      try {
-        await requestChange(`/api/image-vault/upload?name=${encodeURIComponent(file.name)}`, "POST", file);
-      } catch (error) {
-        errors.push(`${file.name} — ${error instanceof Error ? error.message : "Upload failed."}`);
-      }
-    }
-    const saved = files.length - errors.length;
-    setProgress(`${saved} of ${files.length} ${files.length === 1 ? "image" : "images"} uploaded.`);
-    setFailures(errors);
-    setUploading(false);
-    if (saved && page > 1) router.replace("/image-vault");
-    else if (saved) router.refresh();
-  }
-
-  return <>
-    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-      multiple hidden ref={input} onChange={(event) => {
-        const files = Array.from(event.currentTarget.files ?? []);
-        event.currentTarget.value = "";
-        void upload(files);
-      }} />
-    <button type="button" className={`${styles.button} ${styles.primary}`}
-      title={`Up to ${vaultUploadLimitLabel} per batch`} disabled={uploading} onClick={() => input.current?.click()}>
-      <ButtonIcon kind="upload" style={{ marginInlineStart: 0 }} />Upload Images
-    </button>
-    <div className={styles.uploadStatus} hidden={!progress && !failures.length}>
-      <div role="status">{progress}</div>
-      {failures.length > 0 && <ul aria-label="Upload errors">{failures.map((failure, index) =>
-        <li key={index}>{failure}</li>)}</ul>}
-    </div>
-  </>;
 }
 
 export function VaultCard({ image, canDelete }: { image: VaultImage; canDelete: boolean }) {

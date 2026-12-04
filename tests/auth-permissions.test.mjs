@@ -114,3 +114,15 @@ test("only Super Admin can change the Permissions grant or assign and remove the
   assert.equal(canChangeUserRole("super_admin", "authenticated", "admin"), true);
   assert.equal(canChangeUserRole("super_admin", "admin", "authenticated"), true);
 });
+
+test("Image Vault retains existing access and supports per-user overrides", () => {
+  for (const role of ["admin", "authenticated", "manager", "staff"]) {
+    assert.equal(can(role, "image_vault:read"), role === "admin" || role === "authenticated");
+    for (const enabled of [false, true]) {
+      const access = { role, moduleAccess: { image_vault: enabled } };
+      assert.equal(modulePermissionEnabled(access, "image_vault"), enabled);
+      assert.equal(can(access, "image_vault:read"), enabled);
+    }
+  }
+  assert.equal(can({ role: "super_admin", moduleAccess: { image_vault: false } }, "image_vault:read"), true);
+});

@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { can, crmRoleLabels } from "@/features/auth/permissions";
 import type { CurrentCrmUser } from "@/features/auth/session";
-import { canBrowseImageVault } from "@/features/image-vault/access";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 
 type IconName = "dashboard" | "contacts" | "projects" | "vendors" | "invoices" | "proposals" | "door-orders" | "image-vault" | "files" | "users" | "settings" | "menu" | "close";
@@ -20,7 +19,7 @@ const navigation = [
   { href: "/proposals", label: "Proposals", icon: "proposals", permission: "proposals:read" },
   { href: "/door-orders", label: "Door Orders", icon: "door-orders", permission: "door_orders:read" },
   { href: "/files", label: "Files", icon: "files", permission: "files:read" },
-  { href: "/image-vault", label: "Image Vault", icon: "image-vault" },
+  { href: "/image-vault", label: "Image Vault", icon: "image-vault", permission: "image_vault:read" },
   { href: "/users", label: "Users", icon: "users", permission: "roles:read" },
   { href: "/settings", label: "Settings", icon: "settings", permission: "settings:manage" },
 ] as const;
@@ -47,9 +46,7 @@ function NavIcon({ name }: { name: IconName }) {
 export function AppShell({ children, user }: { children: ReactNode; user: CurrentCrmUser }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const links = navigation.filter((item) => item.href === "/image-vault"
-    ? canBrowseImageVault(user.role)
-    : !("permission" in item) || can(user, item.permission));
+  const links = navigation.filter((item) => !("permission" in item) || can(user, item.permission));
 
   const sidebar = (mobile: boolean) => (
     <>

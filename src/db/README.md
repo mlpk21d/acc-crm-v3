@@ -41,3 +41,8 @@ a backup and reviewed migration plan.
 Migration `0026_door_orders.sql` adds the reviewed KCD order document store and
 updated-date listing index. Run migrations before opening `/door-orders`. See
 `docs/door-orders.md` for import, review and deployment details.
+
+## Image Vault
+
+Migration `0036_image_vault_permission.sql` allows the `image_vault` boolean in
+existing per-user module permissions. Run migrations before editing this grant.
