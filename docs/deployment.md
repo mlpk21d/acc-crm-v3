@@ -53,6 +53,21 @@ The installer keeps the newest ten deployment dumps by default. It activates the
 
 Optional overrides are `APP_ROOT`, `SERVICE_NAME`, `HEALTH_URL`, `ENV_FILE`, `SITE_CONFIG_FILE`, `BACKUP_DIR`, and `BACKUP_KEEP`. Use the per-site defaults when both apps share the server.
 
+## Deploy only the application
+
+For an existing database that already has the schema required by the release,
+set `DEPLOY_SKIP_DB=1` in your local `.env.local` to make app-only deployments
+the default for that checkout. You can also prefix a single release command
+with `DEPLOY_SKIP_DB=1`.
+
+App-only deployment uploads and activates the release, restarts systemd, and
+runs the database connectivity health check. It skips the deployment backup,
+SQL migrations, and administrator check or creation. For a release that needs
+database setup or schema changes, use `DEPLOY_SKIP_DB=0` on the command line
+to run the backup and migration workflow, even if `.env.local` sets it to `1`.
+The health check verifies PostgreSQL connectivity. Confirm schema compatibility
+before selecting app-only deployment.
+
 ## Verify on the server
 
 ```bash

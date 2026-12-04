@@ -99,8 +99,8 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 | --- | --- |
 | `docs/deployment.md` | Shared-host provisioning, local commands, release verification, and recovery |
 | `scripts/deploy/package-release.sh` | Node 24 standalone archive with assets, migrations, and administrator check |
-| `scripts/deploy/deploy-release.sh` | Upload and invoke the installer over rsync/SSH |
-| `scripts/deploy/install-release-remote.sh` | Shared installer contract, backups, migrations, release switch, and health-based rollback |
+| `scripts/deploy/deploy-release.sh` | Upload and invoke the installer over rsync/SSH, with `DEPLOY_SKIP_DB=1` for app-only releases |
+| `scripts/deploy/install-release-remote.sh` | Shared installer contract, optional database preparation, release switch, and health-based rollback |
 | `scripts/auth/bootstrap-admin.mjs` | First-user bootstrap and production check of a linked CRM administrator |
 | `deploy/` | CRM-specific environment, systemd, and Nginx examples |
 | `next.config.ts` | Standalone build, PDF tracing, and private CRM crawler headers |

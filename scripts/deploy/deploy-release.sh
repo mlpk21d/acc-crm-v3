@@ -21,7 +21,7 @@ if [[ -f "$ROOT_DIR/.env.local" ]]; then
   done < <(node --env-file="$ROOT_DIR/.env.local" --input-type=module <<'NODE'
 for (const key of [
   "DEPLOY_HOST", "DEPLOY_USER", "DEPLOY_PORT", "APP_ROOT", "SERVICE_NAME",
-  "HEALTH_URL", "ENV_FILE", "SITE_CONFIG_FILE", "BACKUP_DIR", "BACKUP_KEEP",
+  "HEALTH_URL", "ENV_FILE", "SITE_CONFIG_FILE", "BACKUP_DIR", "BACKUP_KEEP", "DEPLOY_SKIP_DB",
 ]) {
   if (process.env[key] !== undefined) process.stdout.write(key + "\0" + process.env[key] + "\0");
 }
@@ -46,6 +46,11 @@ ENV_FILE="${ENV_FILE:-/etc/${SERVICE_NAME}/${SERVICE_NAME}.env}"
 SITE_CONFIG_FILE="${SITE_CONFIG_FILE:-/etc/${SERVICE_NAME}/site.conf}"
 BACKUP_DIR="${BACKUP_DIR:-${APP_ROOT}/backups}"
 BACKUP_KEEP="${BACKUP_KEEP:-10}"
+DEPLOY_SKIP_DB="${DEPLOY_SKIP_DB:-0}"
+if [[ "$DEPLOY_SKIP_DB" != 0 && "$DEPLOY_SKIP_DB" != 1 ]]; then
+  echo "DEPLOY_SKIP_DB must be 0 or 1." >&2
+  exit 1
+fi
 if [[ ! "$SERVICE_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ||
       ! "$BACKUP_KEEP" =~ ^[1-9][0-9]{0,8}$ ]]; then
   echo "Invalid SERVICE_NAME or BACKUP_KEEP." >&2
@@ -67,7 +72,7 @@ rsync -az --inplace --progress -e "ssh -p $DEPLOY_PORT" -- "$ARCHIVE" "${TARGET}
 # SSH joins arguments into a shell command. Quote each one for the remote shell.
 printf -v REMOTE_ARGS ' %q' "$APP_ROOT" "$REMOTE_ARCHIVE" "$APP_ROOT/releases/$RELEASE_ID" \
   "$SERVICE_NAME" "${HEALTH_URL:-__AUTO__}" "$ENV_FILE" "$SITE_CONFIG_FILE" \
-  "$BACKUP_DIR" "$BACKUP_KEEP" "$RELEASE_ID"
+  "$BACKUP_DIR" "$BACKUP_KEEP" "$RELEASE_ID" "$DEPLOY_SKIP_DB"
 
 echo "Installing release $RELEASE_ID..."
 "${SSH[@]}" "bash -s --$REMOTE_ARGS" < "$ROOT_DIR/scripts/deploy/install-release-remote.sh"

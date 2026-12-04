@@ -11,12 +11,14 @@ SITE_CONFIG_FILE="$7"
 BACKUP_DIR="$8"
 BACKUP_KEEP="$9"
 RELEASE_ID="${10}"
+DEPLOY_SKIP_DB="${11:-0}"
 NODE_BIN="${NODE_BIN:-/usr/bin/node}"
 
 if [[ "$REMOTE_RELEASE" != "$APP_ROOT/releases/$RELEASE_ID" ||
       ! "$RELEASE_ID" =~ ^[a-zA-Z0-9_-]+$ ||
       ! "$SERVICE_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ||
-      ! "$BACKUP_KEEP" =~ ^[1-9][0-9]{0,8}$ ]]; then
+      ! "$BACKUP_KEEP" =~ ^[1-9][0-9]{0,8}$ ||
+      ( "$DEPLOY_SKIP_DB" != 0 && "$DEPLOY_SKIP_DB" != 1 ) ]]; then
   echo "Invalid release installation arguments." >&2
   exit 1
 fi
@@ -38,7 +40,7 @@ if [[ "$HEALTH_URL" == __AUTO__ || -z "$HEALTH_URL" ]]; then
   HEALTH_URL="http://127.0.0.1:${APP_PORT}/api/health/database"
 fi
 
-mkdir -p "$APP_ROOT/releases" "$BACKUP_DIR"
+mkdir -p "$APP_ROOT/releases"
 exec 9>"$APP_ROOT/.deploy.lock"
 flock -x 9
 
@@ -62,40 +64,46 @@ cleanup() {
 }
 trap cleanup EXIT
 tar --no-same-owner -xzf "$REMOTE_ARCHIVE" -C "$REMOTE_RELEASE"
-if [[ ! -f "$REMOTE_RELEASE/server.js" || ! -f "$REMOTE_RELEASE/scripts/db/migrate.mjs" ]]; then
-  echo "The archive is missing the standalone server or migration runner." >&2
+if [[ ! -f "$REMOTE_RELEASE/server.js" ]]; then
+  echo "The archive is missing the standalone server." >&2
   exit 1
 fi
 
-# Use the site file as the source for the database URL.
-DATABASE_URL="$(env -u DATABASE_URL "$NODE_BIN" --env-file="$ENV_FILE" -p 'process.env.DATABASE_URL || ""')"
-if [[ -z "$DATABASE_URL" ]]; then
-  echo "DATABASE_URL is required in $ENV_FILE." >&2
-  exit 1
-fi
-export DATABASE_URL
-
-BACKUP_FILE="$BACKUP_DIR/$SERVICE_NAME-pre-$RELEASE_ID.dump"
-if [[ ! -s "$BACKUP_FILE" ]]; then
-  BACKUP_TMP="$(mktemp "$BACKUP_DIR/.pg-dump.XXXXXXXX")"
-  if ! pg_dump --format=custom --file="$BACKUP_TMP" "$DATABASE_URL"; then
-    rm -f -- "$BACKUP_TMP"
-    echo "Database backup failed. Deployment stopped before migrations." >&2
+prepare_database() (
+  if [[ ! -f "$REMOTE_RELEASE/scripts/db/migrate.mjs" ]]; then
+    echo "The archive is missing the migration runner." >&2
     exit 1
   fi
-  mv -- "$BACKUP_TMP" "$BACKUP_FILE"
-fi
-echo "Pre-release database backup: $BACKUP_FILE"
 
-mapfile -t BACKUPS < <(
-  find "$BACKUP_DIR" -maxdepth 1 -type f -name "$SERVICE_NAME-pre-*.dump" -printf '%f\n' |
-    sort -r
-)
-for ((i = BACKUP_KEEP; i < ${#BACKUPS[@]}; i++)); do
-  rm -f -- "$BACKUP_DIR/${BACKUPS[$i]}"
-done
+  # Use the site file as the source for the database URL.
+  DATABASE_URL="$(env -u DATABASE_URL "$NODE_BIN" --env-file="$ENV_FILE" -p 'process.env.DATABASE_URL || ""')"
+  if [[ -z "$DATABASE_URL" ]]; then
+    echo "DATABASE_URL is required in $ENV_FILE." >&2
+    exit 1
+  fi
+  export DATABASE_URL
 
-(
+  mkdir -p "$BACKUP_DIR"
+  BACKUP_FILE="$BACKUP_DIR/$SERVICE_NAME-pre-$RELEASE_ID.dump"
+  if [[ ! -s "$BACKUP_FILE" ]]; then
+    BACKUP_TMP="$(mktemp "$BACKUP_DIR/.pg-dump.XXXXXXXX")"
+    if ! pg_dump --format=custom --file="$BACKUP_TMP" "$DATABASE_URL"; then
+      rm -f -- "$BACKUP_TMP"
+      echo "Database backup failed. Deployment stopped before migrations." >&2
+      exit 1
+    fi
+    mv -- "$BACKUP_TMP" "$BACKUP_FILE"
+  fi
+  echo "Pre-release database backup: $BACKUP_FILE"
+
+  mapfile -t BACKUPS < <(
+    find "$BACKUP_DIR" -maxdepth 1 -type f -name "$SERVICE_NAME-pre-*.dump" -printf '%f\n' |
+      sort -r
+  )
+  for ((i = BACKUP_KEEP; i < ${#BACKUPS[@]}; i++)); do
+    rm -f -- "$BACKUP_DIR/${BACKUPS[$i]}"
+  done
+
   cd "$REMOTE_RELEASE"
   "$NODE_BIN" --env-file="$ENV_FILE" scripts/db/migrate.mjs
   if [[ -f scripts/auth/prepare-release.mjs ]]; then
@@ -131,6 +139,12 @@ NODE
   fi
 )
 
+if [[ "$DEPLOY_SKIP_DB" == 1 ]]; then
+  echo "App-only release. Skipping PostgreSQL backup, migrations, and administrator bootstrap."
+else
+  prepare_database
+fi
+
 switch_release() {
   ln -sfnT -- "$1" "$APP_ROOT/current.next"
   mv -Tf -- "$APP_ROOT/current.next" "$CURRENT"
@@ -151,7 +165,10 @@ echo "Release failed to start or pass its health check: $HEALTH_URL" >&2
 if [[ -n "$PREVIOUS" && -d "$PREVIOUS" ]]; then
   switch_release "$PREVIOUS"
   sudo -n systemctl restart "$SERVICE_NAME"
-  echo "Restored the previous application release. Database migrations remain applied." >&2
+  echo "Restored the previous application release." >&2
+  if [[ "$DEPLOY_SKIP_DB" == 0 ]]; then
+    echo "Database migrations remain applied." >&2
+  fi
 else
   rm -- "$CURRENT"
   sudo -n systemctl stop "$SERVICE_NAME" || true
