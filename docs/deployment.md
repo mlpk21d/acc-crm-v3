@@ -85,9 +85,9 @@ Before the first upload, create a private directory outside the release tree and
 sudo install -d -o appuser -g appuser -m 0750 /var/www/acc-crm-v3/shared/image-vault
 ```
 
-Add `IMAGE_VAULT_DIR=/var/www/acc-crm-v3/shared/image-vault` to the active service's environment file and restart the service. Copy the exact-match `/api/image-vault/upload` location from the [Nginx template](../deploy/nginx/acc-crm-v3.conf) into the active HTTPS server block. Reuse its actual upstream port. Run `sudo nginx -t && sudo systemctl reload nginx`. For this location, Nginx disables its request size cap and streams the request body to Next.js. Keep the vault directory private and include it in server file backups. PostgreSQL backup and release archives omit vault images and Used status.
+Add `IMAGE_VAULT_DIR=/var/www/acc-crm-v3/shared/image-vault` to the active service's environment file and restart the service. Copy the exact-match `/api/image-vault/upload` location from the [Nginx template](../deploy/nginx/acc-crm-v3.conf) into the active HTTPS server block. Reuse its actual upstream port. Run `sudo nginx -t && sudo systemctl reload nginx`. For this location, Nginx caps each request at 95 MB (95,000,000 bytes) and streams the request body to Next.js. Keep the vault directory private and include it in server file backups. PostgreSQL backup and release archives omit vault images and Used status.
 
-Administrators can select multiple files without an application file-count or byte limit. The browser queues one streamed request per image. Supported formats are JPEG, PNG, WebP, GIF, and AVIF, up to 100 megapixels per image for thumbnail processing. Other proxies in front of Nginx, including Cloudflare, may impose their own per-request limits.
+Administrators can select up to 95 MB of images per batch. The browser checks the combined size before sending any files and queues one streamed request per image. The server enforces the same byte limit on each upload request. Supported formats are JPEG, PNG, WebP, GIF, and AVIF, up to 100 megapixels per image for thumbnail processing. Other proxies in front of Nginx, including Cloudflare, may impose their own per-request limits.
 
 ### Bot access
 

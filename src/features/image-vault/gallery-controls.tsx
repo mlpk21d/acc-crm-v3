@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
+import { vaultUploadLimitLabel, vaultUploadMaxBytes } from "./upload-limit";
 import styles from "./gallery.module.css";
 
 const mutationHeaders = { "X-Image-Vault": "1" };
@@ -26,8 +27,12 @@ export function VaultUpload({ page }: { page: number }) {
 
   async function upload(files: File[]) {
     if (!files.length) return;
-    setUploading(true);
     setFailures([]);
+    if (files.reduce((total, file) => total + file.size, 0) > vaultUploadMaxBytes) {
+      setProgress(`The selected images exceed the ${vaultUploadLimitLabel} bulk upload limit. Choose a smaller batch.`);
+      return;
+    }
+    setUploading(true);
     const errors: string[] = [];
 
     for (const [index, file] of files.entries()) {
@@ -54,7 +59,7 @@ export function VaultUpload({ page }: { page: number }) {
         void upload(files);
       }} />
     <button type="button" className={`${styles.button} ${styles.primary}`}
-      disabled={uploading} onClick={() => input.current?.click()}>
+      title={`Up to ${vaultUploadLimitLabel} per batch`} disabled={uploading} onClick={() => input.current?.click()}>
       <ButtonIcon kind="upload" style={{ marginInlineStart: 0 }} />Upload Images
     </button>
     <div className={styles.uploadStatus} hidden={!progress && !failures.length}>

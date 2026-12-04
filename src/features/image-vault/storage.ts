@@ -6,8 +6,8 @@ import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import sharp from "sharp";
+import { vaultUploadMaxBytes } from "./upload-limit";
 
 const imageIdPattern = /^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const pageSize = 24;
@@ -24,6 +24,7 @@ type ImageMetadata = { name: string; mime: string };
 export type VaultImage = ImageMetadata & { id: string; used: boolean };
 
 export class InvalidVaultImage extends Error {}
+export class VaultUploadTooLarge extends Error {}
 
 function root() {
   const configured = process.env.IMAGE_VAULT_DIR;
@@ -93,6 +94,23 @@ async function createPreview(original: string) {
   }
 }
 
+async function* uploadChunks(body: NonNullable<Request["body"]>) {
+  const reader = body.getReader();
+  let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      bytes += value.byteLength;
+      if (bytes > vaultUploadMaxBytes) throw new VaultUploadTooLarge();
+      yield value;
+    }
+  } finally {
+    // Leave the request stream open so Next.js can return a 413 response.
+    reader.releaseLock();
+  }
+}
+
 export async function storeVaultImage(body: NonNullable<Request["body"]>, filename: string, signal: AbortSignal) {
   const directory = root();
   await mkdir(directory, { recursive: true, mode: 0o750 });
@@ -101,9 +119,7 @@ export async function storeVaultImage(body: NonNullable<Request["body"]>, filena
   try {
     const original = join(staging, "original");
     const thumbnail = join(staging, "thumbnail.webp");
-    // Node and DOM declarations describe the same Web stream at runtime.
-    await pipeline(body as unknown as NodeReadableStream<Uint8Array>,
-      createWriteStream(original, { mode: 0o640 }), { signal });
+    await pipeline(uploadChunks(body), createWriteStream(original, { mode: 0o640 }), { signal });
     const { format, preview } = await createPreview(original);
     const stem = filename.split(/[\\/]/).at(-1)?.replace(/[\u0000-\u001f\u007f]/g, "")
       .replace(/\.[^.]+$/, "").trim();
