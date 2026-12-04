@@ -288,3 +288,13 @@
 .list .button { white-space: nowrap; }
 
 .selectColumn input { cursor: pointer; }
+
+.cropWorkspace { display: grid; place-items: center; min-height: 160px; padding: 12px; background: #0b1020; color: white; overflow: hidden; }
+.cropStage { position: relative; overflow: hidden; touch-action: none; user-select: none; }
+.cropStage img { object-fit: contain; pointer-events: none; }
+.cropSelection { position: absolute; box-sizing: border-box; border: 2px solid white; box-shadow: 0 0 0 9999px rgb(0 0 0 / 65%); cursor: move; touch-action: none; }
+.cropSelection:focus-visible { outline: 2px solid #60a5fa; outline-offset: -4px; }
+.cropHandle { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; background: white; cursor: nwse-resize; touch-action: none; }
+.cropRange { display: grid; gap: 5px; padding: 10px 20px; color: var(--muted); font-size: 13px; }
+.cropRange label { display: flex; align-items: center; gap: 10px; }
+.cropRange input { flex: 1; accent-color: var(--text); min-width: 0; }

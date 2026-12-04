@@ -7,6 +7,7 @@ import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
 import type { CatalogChange, VaultCatalogImage, VaultProjectChoice } from "./catalog-model";
 import { VaultCatalogDialog } from "./catalog-dialog";
+import { VaultDownloadDialog } from "./download-dialog";
 import { VaultDeleteDialog } from "./delete-dialog";
 import styles from "./gallery.module.css";
 import { VaultImageViewer } from "./image-viewer";
@@ -35,6 +36,7 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
   const [viewer, setViewer] = useState<{ images: VaultImage[]; index: number } | null>(null);
   const [change, setChange] = useState<{ action: CatalogChange["action"]; images: VaultCatalogImage[] } | null>(null);
   const [notice, setNotice] = useState("");
+  const [downloadId, setDownloadId] = useState<string | null>(null);
   const canSelect = canDelete || canEdit || canPublish;
   const visible = images.filter(({ id }) => !removed.has(id));
   const list = view === "list";
@@ -74,7 +76,7 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
   const items = visible.map((image, index) =>
     <VaultItem key={`${image.id}:${image.used}`} image={image} view={view} canDelete={canDelete} canEdit={canEdit} canPublish={canPublish} canSelect={canSelect}
       selected={selection.has(image.id)} onSelect={(checked) => select([image], checked)}
-      onDelete={() => setDeleteTargets([image])}
+      onDelete={() => setDeleteTargets([image])} onDownload={() => setDownloadId(image.id)}
       onCatalogAction={(action) => setChange({ action, images: [image] })}
       onView={(used) => {
         const selectedImages = [...visible];
@@ -153,7 +155,8 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
           <tbody>{items}</tbody>
         </table>
       </div> : <div className={styles.grid}>{items}</div>}
-    {viewer && <VaultImageViewer initial={{ ...viewer, page, lastPage }} projectId={projectId} unused={unused} onClose={() => setViewer(null)} />}
+    {viewer && <VaultImageViewer initial={{ ...viewer, page, lastPage }} projectId={projectId} unused={unused} canEdit={canEdit} onClose={() => setViewer(null)} />}
+    {downloadId && <VaultDownloadDialog id={downloadId} onClose={() => setDownloadId(null)} />}
     {change && <VaultCatalogDialog action={change.action} images={change.images} projects={projects}
       onClose={() => setChange(null)} onSaved={(message) => {
         setNotice(message);
@@ -164,7 +167,7 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
   </>;
 }
 
-function VaultItem({ image, view, canDelete, canEdit, canPublish, canSelect, selected, onSelect, onDelete, onCatalogAction, onView }: {
+function VaultItem({ image, view, canDelete, canEdit, canPublish, canSelect, selected, onSelect, onDelete, onDownload, onCatalogAction, onView }: {
   image: VaultCatalogImage;
   view: View;
   canDelete: boolean;
@@ -174,6 +177,7 @@ function VaultItem({ image, view, canDelete, canEdit, canPublish, canSelect, sel
   selected: boolean;
   onSelect: (checked: boolean) => void;
   onDelete: () => void;
+  onDownload: () => void;
   onCatalogAction: (action: CatalogChange["action"]) => void;
   onView: (used: boolean) => void;
 }) {
@@ -205,9 +209,9 @@ function VaultItem({ image, view, canDelete, canEdit, canPublish, canSelect, sel
 
   const usedCheckbox = <input type="checkbox" checked={used} disabled={pending} aria-label={`Mark ${image.name} as used`}
     onChange={(event) => void updateUsed(event.currentTarget.checked)} />;
-  const download = <a href={url} download className={styles.button} aria-label={`Download ${image.name}`}>
+  const download = <button type="button" className={styles.button} aria-label={`Download ${image.name}`} aria-haspopup="dialog" onClick={onDownload}>
     <ButtonIcon kind="download" style={{ marginInlineStart: 0 }} />Download
-  </a>;
+  </button>;
   const remove = canDelete && <button type="button" className={`${styles.button} ${styles.delete}`} disabled={pending}
     aria-label={`Delete ${image.name}`} aria-haspopup="dialog" onClick={onDelete}>
     <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete

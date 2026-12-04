@@ -5,12 +5,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
 import styles from "./gallery.module.css";
+import { VaultCropEditor } from "./crop-editor";
+import { VaultDownloadDialog } from "./download-dialog";
 
 type ViewerPage = { images: VaultImage[]; page: number; lastPage: number };
 type ViewerPosition = ViewerPage & { index: number };
 
-export function VaultImageViewer({ initial, projectId, unused, onClose }: {
-  initial: ViewerPosition; projectId?: string; unused: boolean; onClose: () => void;
+export function VaultImageViewer({ initial, projectId, unused, canEdit, onClose }: {
+  initial: ViewerPosition; projectId?: string; unused: boolean; canEdit: boolean; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -18,6 +20,9 @@ export function VaultImageViewer({ initial, projectId, unused, onClose }: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [failedImage, setFailedImage] = useState<string>();
+  const [editing, setEditing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [revision, setRevision] = useState("");
   const { images, index, page, lastPage } = position;
   const image = images[index];
   const hasPrevious = index > 0 || page > 1;
@@ -28,7 +33,7 @@ export function VaultImageViewer({ initial, projectId, unused, onClose }: {
   }, []);
 
   async function move(direction: -1 | 1) {
-    if (loading || (direction === -1 ? !hasPrevious : !hasNext)) return;
+    if (editing || downloading || loading || (direction === -1 ? !hasPrevious : !hasNext)) return;
     setError("");
     setFailedImage(undefined);
     const nextIndex = index + direction;
@@ -55,10 +60,10 @@ export function VaultImageViewer({ initial, projectId, unused, onClose }: {
     }
   }
 
-  return <dialog ref={dialog} className={styles.viewerDialog} aria-labelledby={titleId} onClose={onClose}
-    onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+  return <dialog ref={dialog} className={styles.viewerDialog} aria-labelledby={titleId} onClose={onClose} onCancel={(event) => { if (editing) { event.preventDefault(); } }}
+    onClick={(event) => { if (!editing && !downloading && event.target === event.currentTarget) event.currentTarget.close(); }}
     onKeyDown={(event) => {
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      if (!editing && !downloading && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault();
         void move(event.key === "ArrowLeft" ? -1 : 1);
       }
@@ -68,24 +73,29 @@ export function VaultImageViewer({ initial, projectId, unused, onClose }: {
         <h2 id={titleId}>{image.name}</h2>
         {image.used && <small>Used</small>}
       </div>
-      <button type="button" className={styles.button} onClick={() => dialog.current?.close()}>
+      <div className={styles.actions}>
+      {canEdit && !editing && <button type="button" className={styles.button} aria-label="Edit crop" title="Edit crop" onClick={() => setEditing(true)}><ButtonIcon kind="edit" style={{ marginInlineStart: 0 }} /></button>}
+      <button type="button" className={styles.button} disabled={editing} onClick={() => dialog.current?.close()}>
         <ButtonIcon kind="close" style={{ marginInlineStart: 0 }} />Close
-      </button>
+      </button></div>
     </header>
+    {editing ? <VaultCropEditor key={image.id} id={image.id} onCancel={() => setEditing(false)} onSaved={(version) => { setRevision(version); setFailedImage(undefined); setEditing(false); }} /> : <>
     <div className={styles.viewerImage}>
       {failedImage === image.id ? <p role="alert">Unable to display this image.</p> :
-        <Image key={image.id} src={`/api/image-vault/${image.id}?view=1`} alt={image.name}
+        <Image key={image.id + revision} src={failedImage === image.id + ":crop" ? `/api/image-vault/${image.id}?view=1` : `/api/image-vault/${image.id}/crop?v=${revision}`} alt={image.name}
           fill unoptimized loading="eager" sizes="(max-width: 980px) 100vw, 960px"
-          className={image.used ? styles.viewerUsed : undefined} onError={() => setFailedImage(image.id)} />}
+          className={image.used ? styles.viewerUsed : undefined} onError={() => setFailedImage(failedImage === image.id + ":crop" ? image.id : image.id + ":crop")} />}
     </div>
     <footer className={styles.viewerControls} aria-busy={loading}>
       <button type="button" className={styles.button} aria-disabled={loading || !hasPrevious} onClick={() => void move(-1)}>
         <ButtonIcon kind="arrow-left" style={{ marginInlineStart: 0 }} />Previous
       </button>
       {error && <p className={styles.error} role="alert">{error}</p>}
+      <button type="button" className={styles.button} onClick={() => setDownloading(true)} aria-haspopup="dialog"><ButtonIcon kind="download" style={{ marginInlineStart: 0 }} />Download</button>
       <button type="button" className={styles.button} aria-disabled={loading || !hasNext} onClick={() => void move(1)}>
         Next<ButtonIcon kind="arrow-right" style={{ marginInlineStart: 0 }} />
       </button>
-    </footer>
+    </footer></>}
+    {downloading && <VaultDownloadDialog id={image.id} onClose={() => setDownloading(false)} />}
   </dialog>;
 }
