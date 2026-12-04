@@ -107,7 +107,7 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 | `src/app/api/image-vault/bulk/route.ts` | Permission-checked bulk project, details, and publication updates |
 | `src/app/media/image-vault/[file]/route.ts` | Public JPEG access by publication token, with bounded cache lifetime |
 | `src/features/image-vault/upload-limit.ts` | Shared upload cap for the bulk selection and upload endpoint |
-| `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts with 50 images per page, project filters, page-wide selection, publication badges, download buttons, and Used checkboxes |
+| `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts with 50 images per page, project and unused-image filters, page-wide selection, publication badges, download buttons, and Used checkboxes |
 | `src/features/image-vault/catalog-dialog.tsx` | Photo details and confirmations for bulk project assignment and publishing |
 | `src/features/image-vault/delete-dialog.tsx` | Shared confirmation for single and bulk deletion, with progress and retry for failed images |
 | `src/features/image-vault/image-viewer.tsx` | Full-image modal with keyboard and button navigation across gallery pages and dimming for Used images |

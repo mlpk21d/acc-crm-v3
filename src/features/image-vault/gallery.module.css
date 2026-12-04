@@ -200,6 +200,9 @@
 .viewerControls p { margin: 0; }
 .viewerControls button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 
+.headingDetails { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.headingDetails input { margin: 0; accent-color: var(--text); }
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

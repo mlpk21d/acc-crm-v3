@@ -83,7 +83,16 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
 
   return <>
     <div className="page-heading">
-      <div><h1>Image Vault</h1><p>{total} {total === 1 ? "image" : "images"}</p></div>
+      <div>
+        <h1>Image Vault</h1>
+        <p className={styles.headingDetails}>
+          <span>{total} {total === 1 ? "image" : "images"}</span>
+          <label className={styles.selectColumn}>
+            <input type="checkbox" checked={unused} onChange={(event) => filter(projectId ?? "", event.currentTarget.checked)} />
+            Unused only
+          </label>
+        </p>
+      </div>
       <div className={styles.toolbar}>
         {list && selection.size > 0 && <>
           {canEdit && <button type="button" className={styles.button} aria-haspopup="dialog"
@@ -111,10 +120,6 @@ export function VaultGallery({ images, canDelete, canEdit, canPublish, projects,
           <option value="">All projects</option>
           {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
         </select>}
-        <label className={styles.selectColumn}>
-          <input type="checkbox" checked={unused} onChange={(event) => filter(projectId ?? "", event.currentTarget.checked)} />
-          Unused only
-        </label>
         <select aria-label="Gallery view" className={styles.viewSelect} value={view}
           onChange={(event) => setView(event.currentTarget.value === "list" ? "list" : "grid")}>
           <option value="grid">Grid</option>
