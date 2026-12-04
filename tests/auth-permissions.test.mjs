@@ -100,7 +100,7 @@ test("Super Admin has full access and is excluded from editable roles", () => {
   assert.equal(can(access, "users:manage"), true);
 });
 
-test("only Super Admin can change the Permissions grant or assign and remove the Admin role", () => {
+test("Admins can manage user roles while only Super Admin can change the Permissions grant", () => {
   assert.equal(can("admin", "permissions:manage"), true);
   assert.equal(can({ role: "admin", moduleAccess: { permissions: false } }, "permissions:manage"), false);
   assert.equal(can({ role: "admin", moduleAccess: { permissions: false } }, "users:manage"), true);
@@ -108,8 +108,15 @@ test("only Super Admin can change the Permissions grant or assign and remove the
   assert.equal(canEditUserModule("admin", "admin", "permissions"), false);
   assert.equal(canEditUserModule("super_admin", "admin", "permissions"), true);
   assert.equal(canEditUserModule("super_admin", "authenticated", "permissions"), false);
-  assert.equal(canChangeUserRole("admin", "authenticated", "admin"), false);
-  assert.equal(canChangeUserRole("admin", "admin", "authenticated"), false);
+  assert.equal(canChangeUserRole("admin", "authenticated", "admin"), true);
+  assert.equal(canChangeUserRole("admin", "admin", "authenticated"), true);
+  assert.equal(canChangeUserRole("admin", "admin", "admin"), true);
+  assert.equal(canChangeUserRole("admin", "authenticated", "authenticated"), true);
+  assert.equal(canChangeUserRole("admin", "admin", "super_admin"), false);
+  assert.equal(canChangeUserRole("admin", "super_admin", "admin"), false);
+  assert.equal(canChangeUserRole("super_admin", "admin", "super_admin"), false);
+  assert.equal(canChangeUserRole("authenticated", "admin", "authenticated"), false);
+  assert.equal(canChangeUserRole("admin", "authenticated", "manager"), false);
   assert.equal(canChangeUserRole("admin", "manager", "authenticated"), true);
   assert.equal(canChangeUserRole("super_admin", "authenticated", "admin"), true);
   assert.equal(canChangeUserRole("super_admin", "admin", "authenticated"), true);
