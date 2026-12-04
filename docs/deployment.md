@@ -79,7 +79,7 @@ Use the provisioned CRM port. Verify public HTTPS, login, a representative CRM r
 
 ## Image Vault
 
-Deploy with `DEPLOY_SKIP_DB=0` to apply migration `0036_image_vault_permission.sql` before saving Image Vault permissions in Edit User. Authenticated and Admin accounts retain their default access. Use the Image Vault toggle to revoke or restore access for an editable account.
+Deploy with `DEPLOY_SKIP_DB=0` to apply migrations `0036_image_vault_permission.sql` and `0037_image_vault_catalog.sql` before using the Image Vault catalog and publishing controls. Authenticated and Admin accounts retain their default access. Use the Image Vault toggle to revoke or restore access for an editable account.
 
 Before the first upload, create a private directory outside the release tree and give the service user access. Use the actual systemd user and group if they differ from `appuser`.
 
@@ -93,12 +93,31 @@ Administrators can drop or select up to 95 MB of images per batch in the upload 
 
 New uploads store an optimized JPEG at quality 82 with a maximum edge of 2,400 pixels, plus a 480 × 480 WebP thumbnail. The input is temporary and is removed before the files are published in the vault. The gallery retains the upload name for filename deduplication, and full-image downloads use the JPEG extension. The JPEG uses a white background for transparent pixels and the first frame of animated sources.
 
+### Publishing photos
+
+In List view, select the photos and click **Make Public**. The globe beside a
+public image copies its JPEG URL. **Make Private** revokes the URL at the
+origin. A previously cached response may remain available for up to five
+minutes with the default cache policy. Republishing issues a fresh URL.
+
+The public route is `/media/image-vault/<token>.jpg`. It serves the JPEG by
+token without a login, and the rest of Image Vault requires CRM access.
+Configure `APP_URL` to the public HTTPS CRM origin. Any optional proxy cache
+for vault images should be scoped to this public path.
+
+Use **Assign Project** to apply a CRM project to selected images. **Edit
+Details** lets you add a builder, designer, town, Instagram handles, and
+caption notes. These fields and the publication records live in PostgreSQL.
+The JPEGs and thumbnails are stored in the vault directory and need a separate
+filesystem backup.
+
 ### Bot access
 
-Sign in with an active CRM account with Image Vault access and send its Better Auth session cookie with requests. Keep the cookie private. All image paths are relative to the CRM origin.
+Sign in with an active CRM account with Image Vault access and send its Better Auth session cookie with requests. Keep the cookie private. Private image paths are relative to the CRM origin. Public URLs are absolute.
 
 | Operation | Request |
 | --- | --- |
-| List images | `GET /api/image-vault?page=1`. Results include `images`, `total`, `page`, and `lastPage`. Each image includes `id`, `name`, `mime`, `used`, `downloadUrl`, and `thumbnailUrl`. |
+| List images | `GET /api/image-vault?page=1`. Results include `images`, `total`, `page`, and `lastPage`. Each image includes `id`, `name`, `mime`, `used`, `downloadUrl`, `thumbnailUrl`, `details`, and `publicUrl`. The response includes assigned project options. Use `projectId=<uuid>` and `unused=true` to filter. |
+| Publish selected images | `POST /api/image-vault/bulk` with JSON `{"action":"make-public","ids":["<image-id>"]}` and `X-Image-Vault: 1`. An account with **Image Vault** and **Publish Vault Images** can generate JPEG links. Send `make-private` with the same IDs to revoke them. |
 | Download | `GET` the returned `downloadUrl` to receive the full web image. New uploads return optimized JPEGs. |
 | Mark used after posting | `PATCH /api/image-vault/{id}?used=true` with `X-Image-Vault: 1`. A successful update returns HTTP 204. Pass `used=false` to clear the shared status. |

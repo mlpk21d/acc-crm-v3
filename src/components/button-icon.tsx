@@ -1,6 +1,6 @@
 import type { SVGProps, ReactNode } from "react";
 
-export type ButtonIconKind="download"|"upload"|"cabinet"|"arrow-left"|"layers"|"star"|"eye"|"reset"|"sort"|"add"|"save"|"edit"|"delete"|"close"|"search"|"filter"|"up"|"down"|"check"|"login"|"logout"|"settings"|"link"|"back"|"menu"|"bold"|"italic"|"underline"|"bullet-list"|"quote"|"comment"|"copy"|"clock"|"inbox"|"user"|"user-add"|"shield"|"eye-off"|"arrow-right"|"people"|"phone"|"phone-call"|"phone-off"|"thumbs-up"|"project-folder"|"activity"|"funnel"|"print"|"default";
+export type ButtonIconKind="download"|"upload"|"cabinet"|"arrow-left"|"layers"|"star"|"eye"|"reset"|"sort"|"add"|"save"|"edit"|"delete"|"close"|"search"|"filter"|"up"|"down"|"check"|"login"|"logout"|"settings"|"link"|"back"|"menu"|"bold"|"italic"|"underline"|"bullet-list"|"quote"|"comment"|"copy"|"clock"|"inbox"|"user"|"user-add"|"shield"|"eye-off"|"arrow-right"|"people"|"phone"|"phone-call"|"phone-off"|"thumbs-up"|"project-folder"|"activity"|"funnel"|"print"|"globe"|"default";
 const paths:Record<ButtonIconKind,ReactNode>={
  download:<path d="M12 3v13m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>,
  upload:<><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></>,
@@ -50,6 +50,7 @@ const paths:Record<ButtonIconKind,ReactNode>={
  activity:<path d="m3 17 6-6 4 4 8-8m-6 0h6v6"/>,
  funnel:<path d="M3 4h18l-7 8v7l-4-2v-5L3 4Z"/>,
  print:<><path d="M6 8V3h12v5M6 17H3v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7h-3M6 13h12v8H6z"/><path d="M17 11h1"/></>,
+ globe:<><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></>,
  default:<circle cx="12" cy="12" r="7"/>
 };
 export function ButtonIcon({kind="default",...props}:{kind?:ButtonIconKind}&SVGProps<SVGSVGElement>){

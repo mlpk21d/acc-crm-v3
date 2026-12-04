@@ -16,6 +16,7 @@ const modulePermissions = {
   door_orders: ["door_orders:read", "door_orders:write"],
   files: ["files:read"],
   image_vault: ["image_vault:read"],
+  image_vault_publish: ["image_vault:publish"],
   roles: ["roles:read"],
   permissions: ["permissions:manage"],
   settings: ["settings:manage"],
@@ -25,7 +26,7 @@ export type ManagedModule = keyof typeof modulePermissions;
 export const managedModules = Object.keys(modulePermissions) as ManagedModule[];
 export const managedModuleLabels: Record<ManagedModule, string> = {
   contacts: "Contacts", projects: "Projects", vendors: "Vendors", invoices: "Invoices",
-  proposals: "Proposals", door_orders: "Door Orders", files: "Files", image_vault: "Image Vault", roles: "Roles", permissions: "Permissions", settings: "Settings",
+  proposals: "Proposals", door_orders: "Door Orders", files: "Files", image_vault: "Image Vault", image_vault_publish: "Publish Vault Images", roles: "Roles", permissions: "Permissions", settings: "Settings",
 };
 
 export type CrmAccess = {

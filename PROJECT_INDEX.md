@@ -87,7 +87,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/projects/new` | `src/app/(crm)/projects/new/page.tsx` | Create project |
 | `/projects/[id]` | `src/app/(crm)/projects/[id]/page.tsx` | Project detail |
 | `/projects/[id]/edit` | `src/app/(crm)/projects/[id]/edit/page.tsx` | Edit project |
-| `/image-vault` | `src/app/(crm)/image-vault/page.tsx` | Permission-gated grid and list views with a full-image viewer, 95 MB upload dialog, optimized JPEG downloads, shared Used status, and administrator bulk deletion |
+| `/image-vault` | `src/app/(crm)/image-vault/page.tsx` | Permission-gated grid and list views with a full-image viewer, 95 MB upload dialog, optimized JPEG downloads, shared Used status, project assignment, and bulk public publishing |
 | `/api/image-vault/*` | `src/app/api/image-vault/` | Session-authenticated gallery index, previews, downloads, and mutations for browser and bot clients |
 | `/settings` | `src/app/(crm)/settings/page.tsx` | Legacy dropdown categories and Settings tabs, including Contacts and J&K import |
 | `/settings/invitations` | `src/app/(crm)/settings/invitations/page.tsx` | Administrator-only Signup Links tab |
@@ -102,9 +102,13 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 | Path | Purpose |
 | --- | --- |
 | `src/features/image-vault/storage.ts` | Filesystem image index, case-insensitive filename deduplication, optimized full JPEGs, square WebP previews, and shared Used markers |
-| `src/features/auth/permissions.ts` and `src/db/migrations/0036_image_vault_permission.sql` | Editable Image Vault view grant shared by sidebar, page, and APIs |
+| `src/features/auth/permissions.ts` and migrations `0036` and `0037` | Independent Image Vault access and publishing grants |
+| `src/features/image-vault/catalog.ts` | Project assignments, caption details, and public link records in PostgreSQL |
+| `src/app/api/image-vault/bulk/route.ts` | Permission-checked bulk project, details, and publication updates |
+| `src/app/media/image-vault/[file]/route.ts` | Public JPEG access by publication token, with bounded cache lifetime |
 | `src/features/image-vault/upload-limit.ts` | Shared upload cap for the bulk selection and upload endpoint |
-| `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts with 50 images per page, page-wide selection, download buttons, and Used checkboxes |
+| `src/features/image-vault/gallery-controls.tsx` | Grid and list layouts with 50 images per page, project filters, page-wide selection, publication badges, download buttons, and Used checkboxes |
+| `src/features/image-vault/catalog-dialog.tsx` | Photo details and confirmations for bulk project assignment and publishing |
 | `src/features/image-vault/delete-dialog.tsx` | Shared confirmation for single and bulk deletion, with progress and retry for failed images |
 | `src/features/image-vault/image-viewer.tsx` | Full-image modal with keyboard and button navigation across gallery pages and dimming for Used images |
 | `src/features/image-vault/upload-dialog.tsx` | Drag-and-drop and file picker with batch progress and automatic gallery refresh |

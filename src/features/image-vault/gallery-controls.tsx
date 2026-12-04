@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ButtonIcon } from "@/components/button-icon";
 import type { VaultImage } from "./storage";
+import type { CatalogChange, VaultCatalogImage, VaultProjectChoice } from "./catalog-model";
+import { VaultCatalogDialog } from "./catalog-dialog";
 import { VaultDeleteDialog } from "./delete-dialog";
 import styles from "./gallery.module.css";
 import { VaultImageViewer } from "./image-viewer";
@@ -12,25 +14,33 @@ import { VaultUpload } from "./upload-dialog";
 
 type View = "grid" | "list";
 
-export function VaultGallery({ images, canDelete, page, lastPage, total }: {
-  images: VaultImage[];
+export function VaultGallery({ images, canDelete, canEdit, canPublish, projects, projectId, unused, page, lastPage, total }: {
+  images: VaultCatalogImage[];
   canDelete: boolean;
+  canEdit: boolean;
+  canPublish: boolean;
+  projects: VaultProjectChoice[];
+  projectId?: string;
+  unused: boolean;
   page: number;
   lastPage: number;
   total: number;
 }) {
   const router = useRouter();
   const [view, setView] = useState<View>("grid");
-  const [selection, setSelection] = useState(new Map<string, VaultImage>());
+  const [selection, setSelection] = useState(new Map<string, VaultCatalogImage>());
   const [removed, setRemoved] = useState(new Set<string>());
   const [deleteTargets, setDeleteTargets] = useState<VaultImage[] | null>(null);
   const [viewer, setViewer] = useState<{ images: VaultImage[]; index: number } | null>(null);
+  const [change, setChange] = useState<{ action: CatalogChange["action"]; images: VaultCatalogImage[] } | null>(null);
+  const [notice, setNotice] = useState("");
+  const canSelect = canDelete || canEdit || canPublish;
   const visible = images.filter(({ id }) => !removed.has(id));
   const list = view === "list";
   const selectedOnPage = visible.filter(({ id }) => selection.has(id)).length;
   const allOnPageSelected = visible.length > 0 && selectedOnPage === visible.length;
 
-  function select(targets: VaultImage[], checked: boolean) {
+  function select(targets: VaultCatalogImage[], checked: boolean) {
     setSelection((previous) => {
       const next = new Map(previous);
       for (const image of targets) {
@@ -51,10 +61,20 @@ export function VaultGallery({ images, canDelete, page, lastPage, total }: {
     router.refresh();
   }
 
+  function filter(nextProject: string, onlyUnused: boolean) {
+    const query = new URLSearchParams();
+    if (nextProject) query.set("projectId", nextProject);
+    if (onlyUnused) query.set("unused", "true");
+    setSelection(new Map());
+    setNotice("");
+    router.push(query.size ? `/image-vault?${query}` : "/image-vault");
+  }
+
   const items = visible.map((image, index) =>
-    <VaultItem key={`${image.id}:${image.used}`} image={image} view={view} canDelete={canDelete}
+    <VaultItem key={`${image.id}:${image.used}`} image={image} view={view} canDelete={canDelete} canEdit={canEdit} canSelect={canSelect}
       selected={selection.has(image.id)} onSelect={(checked) => select([image], checked)}
       onDelete={() => setDeleteTargets([image])}
+      onEdit={() => setChange({ action: "edit-details", images: [image] })}
       onView={(used) => {
         const selectedImages = [...visible];
         selectedImages[index] = { ...image, used };
@@ -65,24 +85,52 @@ export function VaultGallery({ images, canDelete, page, lastPage, total }: {
     <div className="page-heading">
       <div><h1>Image Vault</h1><p>{total} {total === 1 ? "image" : "images"}</p></div>
       <div className={styles.toolbar}>
+        {list && selection.size > 0 && <>
+          {canEdit && <button type="button" className={styles.button} aria-haspopup="dialog"
+            onClick={() => setChange({ action: "assign-project", images: [...selection.values()] })}>
+            <ButtonIcon kind="project-folder" style={{ marginInlineStart: 0 }} />Assign Project
+          </button>}
+          {canPublish && <>
+            <button type="button" className={styles.button} aria-haspopup="dialog"
+              onClick={() => setChange({ action: "make-public", images: [...selection.values()] })}>
+              <ButtonIcon kind="globe" style={{ marginInlineStart: 0 }} />Make Public
+            </button>
+            <button type="button" className={styles.button} aria-haspopup="dialog"
+              onClick={() => setChange({ action: "make-private", images: [...selection.values()] })}>
+              <ButtonIcon kind="shield" style={{ marginInlineStart: 0 }} />Make Private
+            </button>
+          </>}
+        </>}
         {canDelete && list && selection.size > 1 &&
           <button type="button" className={`${styles.button} ${styles.delete}`} aria-haspopup="dialog"
             onClick={() => setDeleteTargets([...selection.values()])}>
             <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete All
           </button>}
+        {projects.length > 0 && <select aria-label="Filter by project" className={styles.viewSelect}
+          value={projectId ?? ""} onChange={(event) => filter(event.currentTarget.value, unused)}>
+          <option value="">All projects</option>
+          {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+        </select>}
+        <label className={styles.selectColumn}>
+          <input type="checkbox" checked={unused} onChange={(event) => filter(projectId ?? "", event.currentTarget.checked)} />
+          Unused only
+        </label>
         <select aria-label="Gallery view" className={styles.viewSelect} value={view}
           onChange={(event) => setView(event.currentTarget.value === "list" ? "list" : "grid")}>
           <option value="grid">Grid</option>
           <option value="list">List</option>
         </select>
-        {canDelete && <VaultUpload page={page} />}
+        {canDelete && <VaultUpload page={page} projects={canEdit ? projects : undefined} projectId={projectId} />}
       </div>
     </div>
-    {!visible.length ? <div className="content-card"><p className={styles.empty}>No images in the vault yet.</p></div>
+    {notice && <p className={styles.catalogNotice} role="status">{notice}</p>}
+    {!visible.length ? <div className="content-card"><p className={styles.empty}>
+      {projectId || unused ? "No images match the filters." : "No images in the vault yet."}
+    </p></div>
       : list ? <div className={styles.listPanel}>
         <table className={styles.list} aria-label="Image Vault images">
           <thead><tr>
-            {canDelete && <th scope="col">
+            {canSelect && <th scope="col">
               <label className={styles.selectColumn}>
                 <input type="checkbox" aria-label="Select all images on this page" checked={allOnPageSelected}
                   ref={(input) => { if (input) input.indeterminate = selectedOnPage > 0 && !allOnPageSelected; }}
@@ -93,24 +141,33 @@ export function VaultGallery({ images, canDelete, page, lastPage, total }: {
             <th scope="col">File name</th>
             <th scope="col">Used</th>
             <th scope="col">Download</th>
+            {canEdit && <th scope="col">Details</th>}
             {canDelete && <th scope="col">Delete</th>}
           </tr></thead>
           <tbody>{items}</tbody>
         </table>
       </div> : <div className={styles.grid}>{items}</div>}
-    {viewer && <VaultImageViewer initial={{ ...viewer, page, lastPage }} onClose={() => setViewer(null)} />}
+    {viewer && <VaultImageViewer initial={{ ...viewer, page, lastPage }} projectId={projectId} unused={unused} onClose={() => setViewer(null)} />}
+    {change && <VaultCatalogDialog action={change.action} images={change.images} projects={projects}
+      onClose={() => setChange(null)} onSaved={(message) => {
+        setNotice(message);
+        router.refresh();
+      }} />}
     {canDelete && deleteTargets &&
       <VaultDeleteDialog targets={deleteTargets} onDeleted={afterDelete} onClose={() => setDeleteTargets(null)} />}
   </>;
 }
 
-function VaultItem({ image, view, canDelete, selected, onSelect, onDelete, onView }: {
-  image: VaultImage;
+function VaultItem({ image, view, canDelete, canEdit, canSelect, selected, onSelect, onDelete, onEdit, onView }: {
+  image: VaultCatalogImage;
   view: View;
   canDelete: boolean;
+  canEdit: boolean;
+  canSelect: boolean;
   selected: boolean;
   onSelect: (checked: boolean) => void;
   onDelete: () => void;
+  onEdit: () => void;
   onView: (used: boolean) => void;
 }) {
   const router = useRouter();
@@ -118,6 +175,7 @@ function VaultItem({ image, view, canDelete, selected, onSelect, onDelete, onVie
   const [used, setUsed] = useState(image.used);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [linkStatus, setLinkStatus] = useState("");
 
   async function updateUsed(next: boolean) {
     setPending(true);
@@ -147,14 +205,36 @@ function VaultItem({ image, view, canDelete, selected, onSelect, onDelete, onVie
     aria-label={`Delete ${image.name}`} aria-haspopup="dialog" onClick={onDelete}>
     <ButtonIcon kind="delete" style={{ marginInlineStart: 0 }} />Delete
   </button>;
+  const edit = canEdit && <button type="button" className={styles.button} aria-label={`Edit details for ${image.name}`}
+    aria-haspopup="dialog" onClick={onEdit}>
+    <ButtonIcon kind="edit" style={{ marginInlineStart: 0 }} />Edit Details
+  </button>;
+  async function copyPublicLink() {
+    if (!image.publicUrl) return;
+    try {
+      await navigator.clipboard.writeText(image.publicUrl);
+      setLinkStatus("Public link copied.");
+    } catch {
+      setLinkStatus(image.publicUrl);
+    }
+  }
+
+  const publicBadge = image.publicUrl && <button type="button" className={styles.publicBadge}
+    onClick={() => void copyPublicLink()} aria-label={`${image.name} is public. Copy public JPEG link`}
+    title="Public image. Copy JPEG link.">
+    <ButtonIcon kind="globe" style={{ marginInlineStart: 0 }} />
+  </button>;
+  const linkMessage = linkStatus && <small className={styles.projectName} role="status">{linkStatus}</small>;
+  const projectName = image.details.projectName && <small className={styles.projectName}>{image.details.projectName}</small>;
   const errorMessage = error && <p className={styles.error} role="alert">{error}</p>;
 
   if (view === "list") return <tr>
-    {canDelete && <td><input type="checkbox" checked={selected} aria-label={`Select ${image.name}`}
+    {canSelect && <td><input type="checkbox" checked={selected} aria-label={`Select ${image.name}`}
       onChange={(event) => onSelect(event.currentTarget.checked)} /></td>}
-    <th scope="row">{image.name}{errorMessage}</th>
+    <th scope="row"><span className={styles.listName}>{publicBadge}{image.name}</span>{projectName}{linkMessage}{errorMessage}</th>
     <td>{usedCheckbox}</td>
     <td>{download}</td>
+    {canEdit && <td>{edit}</td>}
     {canDelete && <td>{remove}</td>}
   </tr>;
 
@@ -165,11 +245,13 @@ function VaultItem({ image, view, canDelete, selected, onSelect, onDelete, onVie
         <Image src={`${url}?preview=1`} alt={image.name} width={480} height={480} unoptimized
           className={used ? styles.usedImage : undefined} />
       </button>
+      {publicBadge && <div className={styles.gridPublicBadge}>{publicBadge}</div>}
       <label className={styles.usedToggle}>{usedCheckbox}Used</label>
     </div>
     <div className={styles.details}>
       <div className={styles.filename} title={image.name}>{image.name}</div>
-      <div className={styles.actions}>{download}{remove}</div>
+      {projectName}{linkMessage}
+      <div className={styles.actions}>{download}{edit}{remove}</div>
       {errorMessage}
     </div>
   </article>;

@@ -1,3 +1,4 @@
+import { getDbPool } from "@/lib/db";
 import { checkVaultAccess, vaultError } from "@/features/image-vault/api-access";
 import { deleteVaultImage, openVaultImage, setVaultImageUsed } from "@/features/image-vault/storage";
 
@@ -47,5 +48,10 @@ export async function DELETE(request: Request, { params }: Context) {
 
   const { id } = await params;
   if (!await deleteVaultImage(id)) return vaultError("Image not found.", 404);
+  try {
+    await getDbPool().query("DELETE FROM public.image_vault_catalog WHERE image_id=$1", [id]);
+  } catch (error) {
+    console.error("Image Vault catalog cleanup failed", error);
+  }
   return new Response(null, { status: 204 });
 }

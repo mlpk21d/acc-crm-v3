@@ -9,7 +9,9 @@ import styles from "./gallery.module.css";
 type ViewerPage = { images: VaultImage[]; page: number; lastPage: number };
 type ViewerPosition = ViewerPage & { index: number };
 
-export function VaultImageViewer({ initial, onClose }: { initial: ViewerPosition; onClose: () => void }) {
+export function VaultImageViewer({ initial, projectId, unused, onClose }: {
+  initial: ViewerPosition; projectId?: string; unused: boolean; onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [position, setPosition] = useState(initial);
@@ -38,7 +40,10 @@ export function VaultImageViewer({ initial, onClose }: { initial: ViewerPosition
     setLoading(true);
     try {
       const targetPage = page + direction;
-      const response = await fetch(`/api/image-vault?page=${targetPage}`);
+      const query = new URLSearchParams({ page: String(targetPage) });
+      if (projectId) query.set("projectId", projectId);
+      if (unused) query.set("unused", "true");
+      const response = await fetch(`/api/image-vault?${query}`);
       if (!response.ok) throw new Error();
       const next: ViewerPage = await response.json();
       if (next.page !== targetPage || !next.images.length) throw new Error();

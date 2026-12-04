@@ -1,13 +1,21 @@
-import { checkVaultAccess } from "@/features/image-vault/api-access";
-import { listVaultImages } from "@/features/image-vault/storage";
+import { checkVaultAccess, vaultError } from "@/features/image-vault/api-access";
+import { z } from "zod";
+import { listVaultCatalog, listVaultProjects } from "@/features/image-vault/catalog";
 
 export async function GET(request: Request) {
   const denied = await checkVaultAccess(request);
   if (denied) return denied;
 
-  const { images, ...pagination } = await listVaultImages(new URL(request.url).searchParams.get("page"));
+  const query = new URL(request.url).searchParams;
+  const project = z.uuid().optional().safeParse(query.get("projectId") ?? undefined);
+  if (!project.success) return vaultError("Invalid project ID.", 400);
+  const [{ images, ...pagination }, projects] = await Promise.all([
+    listVaultCatalog(query.get("page"), project.data, query.get("unused") === "true"),
+    listVaultProjects(false),
+  ]);
   return Response.json({
     ...pagination,
+    projects,
     images: images.map((image) => ({
       ...image,
       downloadUrl: `/api/image-vault/${image.id}`,

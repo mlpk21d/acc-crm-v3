@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -71,13 +71,25 @@ async function readImage(directory: string, id: string): Promise<VaultImage | nu
   }
 }
 
-export async function listVaultImages(value: string | null | undefined) {
+export async function listVaultImages(value: string | null | undefined, matchingIds?: ReadonlySet<string>, unused?: boolean) {
   const directory = root();
   const ids = await readdir(directory).catch((error: unknown) => {
     if (isMissing(error)) return [];
     throw error;
   });
-  const sorted = ids.filter(isVaultImageId).sort().reverse();
+  let sorted = ids.filter((id) => isVaultImageId(id) && (!matchingIds || matchingIds.has(id))).sort().reverse();
+  if (unused) {
+    const unusedIds: string[] = [];
+    for (const id of sorted) {
+      try {
+        await access(join(directory, id, "used"));
+      } catch (error) {
+        if (!isMissing(error)) throw error;
+        unusedIds.push(id);
+      }
+    }
+    sorted = unusedIds;
+  }
   const requested = Number(value);
   const lastPage = Math.max(1, Math.ceil(sorted.length / pageSize));
   const page = Number.isSafeInteger(requested) ? Math.min(Math.max(requested, 1), lastPage) : 1;
@@ -237,4 +249,60 @@ export async function deleteVaultImage(id: string): Promise<boolean> {
   }
   await rm(trash, { recursive: true, force: true });
   return true;
+}
+
+export async function existingVaultIds(ids: string[]): Promise<string[]> {
+  const entries = new Set(await readdir(root()).catch((error: unknown) => {
+    if (isMissing(error)) return [];
+    throw error;
+  }));
+  return [...new Set(ids)].filter((id) => isVaultImageId(id) && entries.has(id));
+}
+
+export async function prepareVaultJpeg(id: string) {
+  if (!isVaultImageId(id)) throw new Error("Invalid image ID.");
+  const directory = join(root(), id);
+  // Legacy images may have an original in a different format or with EXIF metadata.
+  const optimized = await open(join(directory, "full.jpg"), "r").catch((error: unknown) => {
+    if (isMissing(error)) return null;
+    throw error;
+  });
+  if (optimized) {
+    await optimized.close();
+    return;
+  }
+  const staging = join(directory, `.public-${randomUUID()}.jpg`);
+  try {
+    await sharp(join(directory, "original"), { limitInputPixels: maxInputPixels }).autoOrient()
+      .resize(maxFullEdge, maxFullEdge, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(staging);
+    await rename(staging, join(directory, "public.jpg"));
+  } finally {
+    await rm(staging, { force: true });
+  }
+}
+
+export async function openPublicVaultJpeg(id: string, head: boolean) {
+  if (!isVaultImageId(id)) return null;
+  const directory = join(root(), id);
+  try {
+    const file = await open(join(directory, "full.jpg"), "r").catch((error: unknown) => {
+      if (isMissing(error)) return open(join(directory, "public.jpg"), "r");
+      throw error;
+    });
+    try {
+      const { size } = await file.stat();
+      if (head) {
+        await file.close();
+        return { size, stream: null };
+      }
+      return { size, stream: Readable.toWeb(file.createReadStream()) as unknown as ReadableStream<Uint8Array> };
+    } catch (error) {
+      await file.close();
+      throw error;
+    }
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
 }
