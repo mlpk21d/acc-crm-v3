@@ -1283,3 +1283,11 @@ Every delete action checks the administrator role on the server.
 - `/api/image-vault/[id]/crop` serves private crop/source/info and accepts permission-checked, version-guarded replacement; existing full and public URLs and thumbnails unchanged.
 - `crop-editor.tsx`, `image-viewer.tsx`, `download-dialog.tsx` and `gallery-controls.tsx` provide crop preview, constrained editor, confirmation, and full/cropped downloads.
 - `tests/image-vault-crop.test.mjs` covers crop geometry. Migration and application checks must be run in the deployment environment.
+
+
+## Image Vault inherited public crop access — 2026-12-04
+
+- `/media/image-vault/[file]` accepts the original public token URL `<token>.jpg` and the matching `<token>-4x5.jpg` derivative. Both resolve the same catalog public_token; making the parent private revokes both at the origin. No additional permissions, migration or index needed; the existing unique public_token index serves both.
+- The crop URL serves the current version, generating a default lazily for older images. GET and HEAD are supported; public responses now use no-store to avoid serving stale crops or retaining newly private files in caches. Previously cached responses and downloaded copies cannot be recalled.
+- `src/features/image-vault/public-links-dialog.tsx` lets users copy either link from the existing public globe in grid/list view; publish/unpublish confirmation describes both versions. Full image URL format remains unchanged.
+- Runtime/build and browser verification pending.
