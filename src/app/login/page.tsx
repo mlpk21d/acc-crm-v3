@@ -12,7 +12,6 @@ export default function LoginPage() {
             <Image src="/images/acc-logo.svg" alt="ACC Cabinet CRM" width={267} height={77}
               className={styles.logo} loading="eager" />
           </h1>
-          <p>Sign in to your account</p>
         </header>
         <LoginForm />
         <p className={styles.footer}>Need an account? Ask an admin for an invitation link.</p>
