@@ -75,7 +75,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/invoices/import` | `src/app/(crm)/invoices/import/page.tsx` | Admin-only legacy invoice CSV import |
 | `/invoices/settings` | `src/app/(crm)/invoices/settings/page.tsx` | Default company details and logo |
 | `/api/invoices/logo/[logoId]` | `src/app/api/invoices/logo/[logoId]/route.ts` | Permission-protected invoice logo |
-| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style 14px rows with full-width Status colors, functional filters, matching total, individually removable filter chips and Clear all, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
+| `/contacts` | `src/app/(crm)/contacts/page.tsx` | Legacy-style 14px rows with full-width Status colors, functional filters, matching total, single-line removable filter chips and an underlined Clear all link, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
 | `/contacts/new` | `src/app/(crm)/contacts/new/page.tsx` | Create contact (write permission) |
 | `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail |
 | `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, with admin-only deletion |

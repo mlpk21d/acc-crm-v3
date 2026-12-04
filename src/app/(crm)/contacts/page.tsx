@@ -48,13 +48,13 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
           {filterChips.map(({ label, value, clear }) => (
             <span className="contact-filter-chip" key={label}>
               <span>{label}</span>
-              <strong>{value}</strong>
+              <strong title={value}>{value}</strong>
               <Link href={contactsUrl({ ...filters, ...clear })} aria-label={`Clear ${label} filter: ${value}`}>
                 <ButtonIcon kind="close" />
               </Link>
             </span>
           ))}
-          <Link className="contact-clear-filters" href="/contacts"><ButtonIcon kind="reset" />Clear all</Link>
+          <Link className="contact-clear-filters" href="/contacts">Clear all</Link>
         </nav>
       )}
       <div className="content-card contact-list-card">
