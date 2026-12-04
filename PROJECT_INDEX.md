@@ -102,7 +102,7 @@ Additional public pages: `src/app/login/page.tsx` (login) and `src/app/forbidden
 | Path | Purpose |
 | --- | --- |
 | `src/features/image-vault/storage.ts` | Filesystem image index, case-insensitive filename deduplication, optimized full JPEGs, square WebP previews, and shared Used markers |
-| `src/features/auth/permissions.ts` and migrations `0036`, `0037`, and `0038` | Image Vault access, detail editing, and publishing grants |
+| `src/features/auth/permissions.ts` and migrations `0036`–`0039` | Image Vault access and detail editing (includes publishing); migration 0039 removes standalone publishing overrides |
 | `src/features/image-vault/catalog.ts` | Project assignments, caption details, and public link records in PostgreSQL |
 | `src/app/api/image-vault/bulk/route.ts` | Permission-checked bulk project, details, and publication updates |
 | `src/app/media/image-vault/[file]/route.ts` | Public JPEG access by publication token, with bounded cache lifetime |

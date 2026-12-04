@@ -46,3 +46,9 @@ updated-date listing index. Run migrations before opening `/door-orders`. See
 
 Migration `0036_image_vault_permission.sql` allows the `image_vault` boolean in
 existing per-user module permissions. Run migrations before editing this grant.
+
+Migration `0038_image_vault_edit_details_permission.sql` adds detail editing.
+Migration `0039_remove_image_vault_publish_permission.sql` removes the standalone
+publishing grant and its stored overrides. Publishing now requires Image Vault
+access and Edit Image Vault Details; upload and deletion remain administrator-only.
+Existing publish-only users must be explicitly granted detail editing if desired.

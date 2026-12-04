@@ -141,7 +141,10 @@ test("Image Vault editors can edit and publish with vault access", () => {
   assert.equal(isAdministrator(access.role), false);
   assert.deepEqual(imageVaultCapabilities({ ...access, moduleAccess: { ...access.moduleAccess, image_vault: false } }),
     { canEdit: false, canPublish: false });
+  assert.equal(managedModules.includes("image_vault_publish"), false);
   assert.deepEqual(imageVaultCapabilities({ ...access, moduleAccess: { image_vault_publish: true } }),
-    { canEdit: false, canPublish: true });
+    { canEdit: false, canPublish: false });
+  assert.deepEqual(imageVaultCapabilities({ role: "admin", moduleAccess: { image_vault_edit: false } }),
+    { canEdit: false, canPublish: false });
   assert.deepEqual(imageVaultCapabilities({ ...access, moduleAccess: {} }), { canEdit: false, canPublish: false });
 });
