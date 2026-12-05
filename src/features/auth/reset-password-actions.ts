@@ -13,7 +13,7 @@ export async function submitRequiredPassword(password: string, confirmation: str
 
   // Hash using the exact algorithm configured by Better Auth.
   const context = await auth.$context;
-  const hash = await context.password.hash({ password });
+  const hash = await context.password.hash(password);
   const client = await getDbPool().connect();
   try {
     await client.query("BEGIN");
