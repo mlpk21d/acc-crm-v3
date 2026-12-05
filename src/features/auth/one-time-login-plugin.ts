@@ -26,6 +26,7 @@ export const oneTimeLoginPlugin = () => ({
             AND l.crm_user_id = u.id
             AND l.used_at IS NULL
             AND l.expires_at > now()
+            AND u.role <> 'super_admin'
             AND u.is_active = true
             AND u.deleted_at IS NULL
             AND u.auth_user_id IS NOT NULL
