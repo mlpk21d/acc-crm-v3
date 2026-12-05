@@ -1,5 +1,6 @@
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
+import { oneTimeLoginPlugin } from "@/features/auth/one-time-login-plugin";
 
 const adminPlugin = admin();
 
@@ -17,5 +18,5 @@ export const authOptions = {
     "/send-verification-email",
     "/verify-email",
   ],
-  plugins: [adminPlugin, nextCookies()],
+  plugins: [adminPlugin, oneTimeLoginPlugin(), nextCookies()],
 };
