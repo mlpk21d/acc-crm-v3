@@ -64,7 +64,7 @@ function UserRow({ user, ownAccount, canManage, onFeedback, onGenerate }: {
       <td>{user.email}</td>
       <td>{crmRoleLabels[user.role]}</td>
       <td className="users-created">{dateFormat.format(user.created_at)}</td>
-      <td><button type="button" className="users-generate-link" disabled={!canManage || pending} onClick={() => onGenerate(user)}><ButtonIcon kind="link" />Generate Link</button></td>
+      <td><button type="button" className="users-generate-link" disabled={!canManage || pending || user.role === "super_admin"} title={user.role === "super_admin" ? "The Super Admin account is protected." : undefined} onClick={() => onGenerate(user)}><ButtonIcon kind="link" />Generate Link</button></td>
       <td className="users-actions">
         <div className="users-row-actions">
           {canEdit && <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
