@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 
 import { ButtonIcon } from "@/components/button-icon";
 import { crmRoleLabels, isAdministrator } from "@/features/auth/permissions";
-import { changeManagedUser } from "./actions";
+import { changeManagedUser, generateManagedUserLink } from "./actions";
 import type { ManagedUserSummary } from "./data";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -29,11 +29,12 @@ function UserAvatar({ admin }: { admin: boolean }) {
   );
 }
 
-function UserRow({ user, ownAccount, canManage, onFeedback }: {
+function UserRow({ user, ownAccount, canManage, onFeedback, onGenerate }: {
   user: ManagedUserSummary;
   ownAccount: boolean;
   canManage: boolean;
   onFeedback: (feedback: Feedback | null) => void;
+  onGenerate: (user: ManagedUserSummary) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const admin = isAdministrator(user.role);
@@ -63,6 +64,7 @@ function UserRow({ user, ownAccount, canManage, onFeedback }: {
       <td>{user.email}</td>
       <td>{crmRoleLabels[user.role]}</td>
       <td className="users-created">{dateFormat.format(user.created_at)}</td>
+      <td><button type="button" className="users-generate-link" disabled={!canManage || pending} onClick={() => onGenerate(user)}><ButtonIcon kind="link" />Generate Link</button></td>
       <td className="users-actions">
         <div className="users-row-actions">
           {canEdit && <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
@@ -89,6 +91,35 @@ function UserRow({ user, ownAccount, canManage, onFeedback }: {
 
 export function UserManagementTable({ users, currentUserId, canManage }: { users: ManagedUserSummary[]; currentUserId: string; canManage: boolean }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [linkModal, setLinkModal] = useState<{ name: string; link: string | null; loading: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function generateLink(user: ManagedUserSummary) {
+    setCopied(false);
+    setLinkModal({ name: user.display_name, link: null, loading: true });
+    try {
+      const result = await generateManagedUserLink(user.id);
+      if (result.error || !result.link) {
+        setLinkModal(null);
+        setFeedback({ message: result.error || "Unable to create link.", error: true });
+        return;
+      }
+      setLinkModal({ name: user.display_name, link: result.link, loading: false });
+    } catch {
+      setLinkModal(null);
+      setFeedback({ message: "Unable to create link.", error: true });
+    }
+  }
+
+  async function copyLink() {
+    if (!linkModal?.link) return;
+    try {
+      await navigator.clipboard.writeText(linkModal.link);
+      setCopied(true);
+    } catch {
+      setFeedback({ message: "Copy failed. Select and copy the link manually.", error: true });
+    }
+  }
 
   return (
     <>
@@ -100,17 +131,27 @@ export function UserManagementTable({ users, currentUserId, canManage }: { users
               <th scope="col">Email</th>
               <th scope="col">Role</th>
               <th scope="col">Created</th>
+              <th scope="col">One-Time Link</th>
               <th scope="col" className="users-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
             {users.map((user) => (
-              <UserRow key={user.id} user={user} ownAccount={user.id === currentUserId} canManage={canManage} onFeedback={setFeedback} />
+              <UserRow key={user.id} user={user} ownAccount={user.id === currentUserId} canManage={canManage} onFeedback={setFeedback} onGenerate={generateLink} />
             ))}
-            {!users.length && <tr><td colSpan={5}>No users found.</td></tr>}
+            {!users.length && <tr><td colSpan={6}>No users found.</td></tr>}
           </tbody>
         </table>
       </div>
+      {linkModal && (
+        <div className="users-link-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !linkModal.loading) setLinkModal(null); }}>
+          <section className="users-link-modal" role="dialog" aria-modal="true" aria-labelledby="users-link-title">
+            <div className="users-link-title"><h2 id="users-link-title">One-Time Link</h2><button type="button" className="users-link-close" aria-label="Close link" disabled={linkModal.loading} onClick={() => setLinkModal(null)}><ButtonIcon kind="close" />Close</button></div>
+            <p>Sign-in link for {linkModal.name}. Expires in 5 minutes and can only be used once.</p>
+            {linkModal.loading ? <p role="status">Generating link…</p> : <><label htmlFor="users-onetime-link">Click the link to copy</label><input id="users-onetime-link" aria-label="Click to copy one-time link" className="users-link-input" type="text" value={linkModal.link || ""} readOnly onClick={copyLink} onFocus={(event) => event.currentTarget.select()} /><p className="users-link-note" role="status">{copied ? "Copied to clipboard." : "This link will not be displayed again after you close this window."}</p></>}
+          </section>
+        </div>
+      )}
       {feedback && (
         <div className="users-feedback" role={feedback.error ? "alert" : "status"}>
           <ButtonIcon kind={feedback.error ? "close" : "check"} />
