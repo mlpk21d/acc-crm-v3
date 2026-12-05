@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import styles from "@/features/auth/login.module.css";
 
-export default function OneTimeLoginPage() {
+function OneTimeLoginContent() {
   const router = useRouter();
   const params = useSearchParams();
   const token = params.get("token");
@@ -45,4 +45,8 @@ export default function OneTimeLoginPage() {
       {error ? <p className={styles.error} role="alert">{error}</p> : <p role="status">Verifying your link…</p>}
     </div>
   </div></main>;
+}
+
+export default function OneTimeLoginPage() {
+  return <Suspense fallback={<main style={{ padding: 32 }} role="status">Verifying your link…</main>}><OneTimeLoginContent /></Suspense>;
 }
