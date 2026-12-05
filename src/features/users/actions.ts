@@ -44,7 +44,7 @@ export async function changeManagedUser(id: string, change: UserChange) {
  * Creating a replacement immediately invalidates all previous links.
  */
 export async function generateManagedUserLink(id: string) {
-  const actor = await requirePermission("users:manage");
+  await requirePermission("users:manage");
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { error: "Invalid user.", link: null };
 
@@ -63,7 +63,7 @@ export async function generateManagedUserLink(id: string) {
       await client.query("ROLLBACK");
       return { error: "This user has no active login account.", link: null };
     }
-    if (target.role === "super_admin" && actor.id !== target.id) {
+    if (target.role === "super_admin") {
       await client.query("ROLLBACK");
       return { error: "The Super Admin account is protected.", link: null };
     }
