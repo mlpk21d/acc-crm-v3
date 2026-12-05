@@ -1,11 +1,21 @@
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import process from "node:process";
+import { isIPv4 } from "node:net";
 
 import { verifyPassword } from "better-auth/crypto";
 import { Client } from "pg";
 
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+// Permit explicit RFC 1918 LAN addresses, not arbitrary DNS names or public IPs.
+function isLocalDatabaseHost(hostname) {
+  if (loopbackHosts.has(hostname)) return true;
+  if (!isIPv4(hostname)) return false;
+  const [first, second] = hostname.split(".").map(Number);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31)
+    || (first === 192 && second === 168);
+}
 
 function localDatabaseConfig() {
   if (process.env.NODE_ENV === "production") {
@@ -22,9 +32,9 @@ function localDatabaseConfig() {
     appUrl.origin !== authUrl.origin ||
     !loopbackHosts.has(appUrl.hostname) ||
     !["postgres:", "postgresql:"].includes(dbUrl.protocol) ||
-    !loopbackHosts.has(dbUrl.hostname)
+    !isLocalDatabaseHost(dbUrl.hostname)
   ) {
-    throw new Error("Verification requires matching loopback app URLs and local PostgreSQL.");
+    throw new Error("Verification requires matching loopback HTTP app URLs and loopback or private IPv4 PostgreSQL.");
   }
 
   return {
@@ -76,7 +86,7 @@ async function main() {
   try {
     await client.connect();
     const result = await client.query(
-      `SELECT a.password
+      `SELECT a.password, c.password_reset_required
        FROM public."user" AS u
        JOIN public."account" AS a ON a."userId" = u.id
        JOIN public.crm_users AS c ON c.auth_user_id = u.id
@@ -101,6 +111,7 @@ async function main() {
     }
     console.log(`Database used: ${config.dbLabel}`);
     console.log(`Existing administrator credential: ${hash ? "found" : "not found or ambiguous"}`);
+    if (result.rowCount === 1) console.log(`Forced password reset required: ${result.rows[0].password_reset_required ? "YES" : "NO"}`);
     console.log(`Stored password matches entered password: ${matches ? "YES" : "NO"}`);
     if (!matches) process.exitCode = 1;
   } finally {
