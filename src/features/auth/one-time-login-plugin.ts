@@ -61,6 +61,6 @@ export const oneTimeLoginPlugin = () => ({
   rateLimit: [{
     pathMatcher: (path: string) => path === "/crm-one-time-login/redeem",
     window: 60,
-    limit: 10,
+    max: 10,
   }],
 }) satisfies BetterAuthPlugin;
