@@ -8,17 +8,16 @@ import styles from "@/features/auth/login.module.css";
 function OneTimeLoginContent() {
   const router = useRouter();
   const params = useSearchParams();
-  const token = params.get("token");
+  // Keep the initial token after removing it from the address bar.
+  const [token] = useState(() => params.get("token"));
+  const validToken = token !== null && /^[a-f0-9]{64}$/.test(token);
   const started = useRef(false);
-  const [error, setError] = useState<string | null>(null);
+  const [redemptionError, setRedemptionError] = useState<string | null>(null);
+  const error = validToken ? redemptionError : "This sign-in link is invalid.";
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current || !validToken) return;
     started.current = true;
-    if (!token || !/^[a-f0-9]{64}$/.test(token)) {
-      setError("This sign-in link is invalid.");
-      return;
-    }
     // Remove the credential from browser history as soon as it is read.
     window.history.replaceState({}, "", "/one-time-login");
     void (async () => {
@@ -34,10 +33,10 @@ function OneTimeLoginContent() {
         router.replace("/reset-password");
         router.refresh();
       } catch {
-        setError("This link is invalid, expired, or has already been used. Request a new link from an administrator.");
+        setRedemptionError("This link is invalid, expired, or has already been used. Request a new link from an administrator.");
       }
     })();
-  }, [token, router]);
+  }, [token, validToken, router]);
 
   return <main className={styles.page}><div className={styles.content}>
     <header className={styles.header}><Image src="/images/acc-logo.svg" alt="ACC Cabinet CRM" width={267} height={77} className={styles.logo} /></header>
