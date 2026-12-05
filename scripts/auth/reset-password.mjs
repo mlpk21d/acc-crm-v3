@@ -1,11 +1,21 @@
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import process from "node:process";
+import { isIPv4 } from "node:net";
 
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { Client } from "pg";
 
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+// Permit explicit RFC 1918 LAN addresses, not arbitrary DNS names or public IPs.
+function isLocalDatabaseHost(hostname) {
+  if (loopbackHosts.has(hostname)) return true;
+  if (!isIPv4(hostname)) return false;
+  const [first, second] = hostname.split(".").map(Number);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31)
+    || (first === 192 && second === 168);
+}
 
 function requireLocalEnvironment() {
   if (process.env.NODE_ENV === "production") {
@@ -21,10 +31,10 @@ function requireLocalEnvironment() {
     appUrl.origin !== authUrl.origin ||
     !loopbackHosts.has(appUrl.hostname) ||
     !["postgres:", "postgresql:"].includes(databaseUrl.protocol) ||
-    !loopbackHosts.has(databaseUrl.hostname)
+    !isLocalDatabaseHost(databaseUrl.hostname)
   ) {
     throw new Error(
-      "Password recovery requires matching local HTTP app/auth URLs and a loopback PostgreSQL connection.",
+      "Password recovery requires matching loopback HTTP app/auth URLs and a loopback or private IPv4 PostgreSQL connection.",
     );
   }
   return process.env.DATABASE_URL;
