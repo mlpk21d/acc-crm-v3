@@ -23,8 +23,9 @@ export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
     perm_contacts: boolean | null;
     perm_projects: boolean | null;
     module_permissions: CrmAccess["moduleAccess"];
+    password_reset_required: boolean;
   }>(
-    `SELECT id, display_name, role, perm_contacts, perm_projects, module_permissions
+    `SELECT id, display_name, role, perm_contacts, perm_projects, module_permissions, password_reset_required
      FROM public.crm_users
      WHERE auth_user_id = $1
        AND is_active = true
@@ -33,7 +34,7 @@ export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
     [session.user.id],
   );
   const user = result.rows[0];
-  if (!user) return null;
+  if (!user || user.password_reset_required) return null;
 
   return {
     id: user.id,
@@ -45,7 +46,17 @@ export async function getCurrentCrmUser(): Promise<CurrentCrmUser | null> {
 
 export async function requireCrmUser(): Promise<CurrentCrmUser> {
   const user = await getCurrentCrmUser();
-  if (!user) redirect("/login");
+  if (!user) {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (session?.user?.id) {
+      const { rows } = await getDbPool().query<{ password_reset_required: boolean }>(
+        `SELECT password_reset_required FROM public.crm_users
+         WHERE auth_user_id = $1 AND is_active = true AND deleted_at IS NULL LIMIT 1`, [session.user.id],
+      );
+      if (rows[0]?.password_reset_required) redirect("/reset-password");
+    }
+    redirect("/login");
+  }
   return user;
 }
 
