@@ -955,3 +955,30 @@ button.contact-list-icon:hover, button.contact-list-icon:focus-visible { backgro
 .profile-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .profile-notice { font-size: 14px; color: #166534; }
 @media(max-width: 520px) { .profile-grid { grid-template-columns: 1fr; } }
+
+/* User one-time login links: match existing monochrome CRM controls. */
+.users-generate-link, .users-link-close {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid #d1d5db; border-radius: 8px; background: #fff;
+  color: #374151; padding: 8px 12px; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.users-generate-link:hover:not(:disabled), .users-link-close:hover:not(:disabled) { background: #f3f4f6; }
+.users-generate-link:disabled, .users-link-close:disabled { opacity: .55; cursor: not-allowed; }
+.users-link-overlay {
+  position: fixed; inset: 0; z-index: 1000; background: rgb(17 24 39 / 60%);
+  display: grid; place-items: center; padding: 20px;
+}
+.users-link-modal {
+  width: min(100%, 550px); padding: 24px; background: #fff; border: 1px solid #e5e7eb;
+  border-radius: 12px; box-shadow: 0 20px 50px rgb(0 0 0 / 15%);
+  display: grid; gap: 15px;
+}
+.users-link-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.users-link-title h2 { margin: 0; font-size: 20px; font-weight: 650; }
+.users-link-modal p { margin: 0; font-size: 14px; color: #6b7280; line-height: 1.5; }
+.users-link-modal label { font-size: 13px; font-weight: 600; }
+.users-link-input {
+  width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px;
+  font-size: 13px; color: #111827; cursor: copy; background: #f9fafb;
+}
+.users-link-input:focus { outline: 2px solid #111827; outline-offset: 1px; }
