@@ -1302,12 +1302,14 @@ Every delete action checks the administrator role on the server.
 | `src/app/api/presence/activity/route.ts` | Authenticated, same-origin, server-timestamped activity POST for any CRM user |
 | `src/app/api/presence/route.ts` | Private, no-store presence GET restricted to Admin and Super Admin |
 | `src/features/presence/presence-provider.tsx` | Single authenticated app-level interaction listener and shared admin polling feed |
-| `src/features/presence/presence-ui.tsx` | Dashboard Online Users, expandable sidebar count, relative timestamps and status indicators |
+| `src/features/presence/presence-ui.tsx` | Expandable sidebar count, relative timestamps and status indicators |
 | `src/features/users/user-management-table.tsx` | Preserves existing columns and adds status beside name plus Last Active before Actions |
 | `tests/presence-status.test.mjs` | Time boundary and invalid/missing activity coverage |
 
 Apply the migration with `npm run db:migrate` before deploying the app. All logged-in users report genuine visible-page interactions. Only the existing Admin and Super Admin roles can view other users' presence; no new user management privileges or editable grants are introduced. No Redis, WebSockets, background job or new dependency.
 
-Presence visibility is explicitly role-gated on all three UI surfaces, including the Users table header and cells even if a non-admin has user-list access. The shared provider exposes no presence data to non-admins and clears its feed on unauthorized responses. Activity reporting remains enabled for all authenticated CRM users.
+Presence visibility is explicitly role-gated on both remaining UI surfaces, including the Users table header and cells even if a non-admin has user-list access. The shared provider exposes no presence data to non-admins and clears its feed on unauthorized responses. Activity reporting remains enabled for all authenticated CRM users.
 
-Presence troubleshooting: activity POST uses the same configured origin as Better Auth; transient failures do not permanently disable the activity reporter. The administrator widget distinguishes failed reads from zero online users. Check POST `/api/presence/activity` and GET `/api/presence` in browser Network, and `[CRM presence]` server logs. Separate browser profiles/private sessions are required for testing different accounts on the same origin. Verify migration 0100 is applied to the runtime database.
+Presence troubleshooting: activity POST uses the same configured origin as Better Auth; transient failures do not permanently disable the activity reporter. The administrator sidebar distinguishes failed reads from zero online users. Check POST `/api/presence/activity` and GET `/api/presence` in browser Network, and `[CRM presence]` server logs. Separate browser profiles/private sessions are required for testing different accounts on the same origin. Verify migration 0100 is applied to the runtime database.
+
+The Online Users dashboard widget was removed at user request; presence remains available in the sidebar and Users table for Admin and Super Admin only. Activity reporting and polling are unchanged.
