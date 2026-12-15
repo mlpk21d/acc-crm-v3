@@ -21,30 +21,30 @@ export function PresenceDot({ status }: { status: PresenceUser["status"] }) {
 }
 
 export function OnlineUsersWidget() {
-  const { users, onlineCount, loading } = usePresence();
+  const { users, onlineCount, loading, unavailable } = usePresence();
   const active = users.filter((user) => user.status === "online");
   return <section className="content-card dashboard-panel presence-widget">
-    <header><h2><ButtonIcon kind="people" />Online Users</h2><span className="presence-count">{onlineCount} online</span></header>
+    <header><h2><ButtonIcon kind="people" />Online Users</h2><span className="presence-count">{unavailable ? "Unavailable" : `${onlineCount} online`}</span></header>
     {active.length ? <ul className="presence-widget-list">{active.map((user) => <li key={user.id}>
       <span className="presence-initials" aria-hidden="true">{user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
       <div className="presence-person"><strong>{user.name}</strong><small>{roleLabel(user.role)}</small></div>
       <span className="presence-when"><PresenceDot status="online" />{activityLabel(user.lastActivityAt)}</span>
-    </li>)}</ul> : <p className="dashboard-empty">{loading ? "Loading online users…" : "No users are currently online."}</p>}
+    </li>)}</ul> : <p className="dashboard-empty">{loading ? "Loading online users…" : unavailable ? "Unable to load presence. Check the server logs and database migration." : "No users are currently online."}</p>}
   </section>;
 }
 
 export function SidebarPresence() {
-  const { users, onlineCount, loading } = usePresence();
+  const { users, onlineCount, loading, unavailable } = usePresence();
   const [expanded, setExpanded] = useState(false);
   const active = users.filter((user) => user.status === "online");
   return <div className="sidebar-presence">
     <button type="button" className="sidebar-presence-toggle" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
       <ButtonIcon kind="people" /><PresenceDot status={onlineCount ? "online" : "offline"} />
-      <span>{loading ? "Checking users…" : `${onlineCount} users online`}</span>
+      <span>{loading ? "Checking users…" : unavailable ? "Presence unavailable" : `${onlineCount} users online`}</span>
       <span aria-hidden="true">{expanded ? "⌃" : "⌄"}</span>
     </button>
     {expanded && <ul className="sidebar-presence-list">{active.length ? active.map((user) =>
       <li key={user.id}><PresenceDot status="online" /><span>{user.name}</span></li>
-    ) : <li>No users currently online</li>}</ul>}
+    ) : <li>{unavailable ? "Unable to load presence" : "No users currently online"}</li>}</ul>}
   </div>;
 }

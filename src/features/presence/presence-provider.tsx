@@ -5,7 +5,7 @@ import { ACTIVITY_THROTTLE_MS, PRESENCE_REFRESH_MS, type PresenceStatus } from "
 
 export type PresenceUser = { id: string; name: string; role: string; status: PresenceStatus; lastActivityAt: string | null };
 type PresenceFeed = { users: PresenceUser[]; onlineCount: number; serverTime: string };
-type PresenceContext = PresenceFeed & { loading: boolean; refresh: () => void };
+type PresenceContext = PresenceFeed & { loading: boolean; unavailable: boolean; refresh: () => void };
 const PresenceContext = createContext<PresenceContext | null>(null);
 
 export function usePresence(): PresenceContext {
@@ -18,6 +18,7 @@ export function PresenceProvider({ children, canView }: { children: ReactNode; c
   const [feed, setFeed] = useState<PresenceFeed>({ users: [], onlineCount: 0, serverTime: "" });
   const [loading, setLoading] = useState(canView);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     let stopped = false;
@@ -37,9 +38,9 @@ export function PresenceProvider({ children, canView }: { children: ReactNode; c
       lastAttempt = Date.now();
       try {
         const response = await fetch("/api/presence/activity", { method: "POST", credentials: "same-origin", cache: "no-store" });
-        if (response.status === 401 || response.status === 403) {
-          stopped = true;
-          return;
+        if (!response.ok) {
+          // A transient auth or network failure must not disable future interactions.
+          console.warn("[CRM presence] Activity request failed:", response.status);
         }
       } catch {
         // Presence reporting is best effort and must never break the app.
@@ -48,14 +49,16 @@ export function PresenceProvider({ children, canView }: { children: ReactNode; c
         if (pending && !stopped) void report();
       }
     };
-    const activity = () => {
+    const activity = (event?: Event) => {
+      if (event && !event.isTrusted) return;
       if (document.visibilityState !== "visible" || stopped) return;
       pending = true;
       void report();
     };
     const visibility = () => {
-      if (document.visibilityState !== "visible" && trailing) {
-        clearTimeout(trailing);
+      if (document.visibilityState !== "visible") {
+        pending = false;
+        if (trailing) clearTimeout(trailing);
         trailing = undefined;
       }
       // Returning to a tab does not itself count as activity.
@@ -83,14 +86,18 @@ export function PresenceProvider({ children, canView }: { children: ReactNode; c
       inFlight = true;
       try {
         const response = await fetch("/api/presence", { credentials: "same-origin", cache: "no-store" });
-        if (response.status === 401 || response.status === 403) {
-          if (!stopped) setFeed({ users: [], onlineCount: 0, serverTime: "" });
-        } else if (response.ok) {
+        if (!response.ok) {
+          if (!stopped) {
+            setFeed({ users: [], onlineCount: 0, serverTime: "" });
+            setUnavailable(true);
+          }
+        } else {
           const data = (await response.json()) as PresenceFeed;
-          if (!stopped) setFeed(data);
+          if (!stopped) { setFeed(data); setUnavailable(false); }
         }
       } catch {
         // Do not affect authentication or navigation during a transient outage.
+        if (!stopped) { setFeed({ users: [], onlineCount: 0, serverTime: "" }); setUnavailable(true); }
       } finally {
         inFlight = false;
         if (!stopped) setLoading(false);
@@ -109,5 +116,5 @@ export function PresenceProvider({ children, canView }: { children: ReactNode; c
     };
   }, [canView, refreshKey]);
 
-  return <PresenceContext.Provider value={{ ...(canView ? feed : { users: [], onlineCount: 0, serverTime: "" }), loading: canView && loading, refresh: () => setRefreshKey((key) => key + 1) }}>{children}</PresenceContext.Provider>;
+  return <PresenceContext.Provider value={{ ...(canView ? feed : { users: [], onlineCount: 0, serverTime: "" }), loading: canView && loading, unavailable: canView && unavailable, refresh: () => setRefreshKey((key) => key + 1) }}>{children}</PresenceContext.Provider>;
 }
