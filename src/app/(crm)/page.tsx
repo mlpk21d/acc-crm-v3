@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ButtonIcon } from "@/components/button-icon";
 import { can } from "@/features/auth/permissions";
 import { requireCrmUser } from "@/features/auth/session";
+import { isAdministrator } from "@/features/auth/permissions";
+import { OnlineUsersWidget } from "@/features/presence/presence-ui";
 import { getContactMetrics, getProjectWidgets } from "@/features/dashboard/data";
 
 const leadCards = [
@@ -71,6 +73,8 @@ export default async function DashboardPage() {
           )}
         </div>
       )}
+
+      {isAdministrator(user.role) && <OnlineUsersWidget />}
 
       {projects && (
         <section className="content-card dashboard-panel dashboard-featured">

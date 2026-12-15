@@ -8,6 +8,9 @@ import { useState, type ReactNode } from "react";
 import { can, crmRoleLabels } from "@/features/auth/permissions";
 import type { CurrentCrmUser } from "@/features/auth/session";
 import { SignOutButton } from "@/features/auth/sign-out-button";
+import { isAdministrator } from "@/features/auth/permissions";
+import { PresenceProvider } from "@/features/presence/presence-provider";
+import { SidebarPresence } from "@/features/presence/presence-ui";
 
 type IconName = "dashboard" | "contacts" | "projects" | "vendors" | "invoices" | "proposals" | "door-orders" | "image-vault" | "files" | "users" | "settings" | "menu" | "close";
 const navigation = [
@@ -58,6 +61,7 @@ export function AppShell({ children, user }: { children: ReactNode; user: Curren
         })}
       </nav>
       <div className="crm-sidebar-footer">
+        {isAdministrator(user.role) && <SidebarPresence />}
         <Link href="/profile" className="crm-profile" aria-label={`My Profile, ${user.displayName}, ${crmRoleLabels[user.role]}`}
           aria-current={pathname.startsWith("/profile") ? "page" : undefined} onClick={() => setMobileOpen(false)}>
           <span className="crm-avatar"><ButtonIcon kind="user" style={{ marginInlineStart: 0 }} /></span>
@@ -68,10 +72,10 @@ export function AppShell({ children, user }: { children: ReactNode; user: Curren
     </>
   );
 
-  return <div className="crm-shell">
+  return <PresenceProvider canView={isAdministrator(user.role)}><div className="crm-shell">
     <aside className="crm-sidebar">{sidebar(false)}</aside>
     <header className="crm-mobile-header"><Link href="/" className="crm-mobile-brand-logo" aria-label="ACC Cabinetry home"><Image src="/images/acc-logo.svg" alt="ACC Cabinetry" width={267} height={77} className="crm-brand-logo" priority/></Link><button className="crm-menu-toggle" aria-label="Open navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}><NavIcon name="menu"/></button></header>
     {mobileOpen && <div className="crm-mobile-overlay"><button className="crm-mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><ButtonIcon kind="close" /></button><aside className="crm-mobile-drawer">{sidebar(true)}</aside></div>}
     <div className="crm-main"><main className="crm-content">{children}</main></div>
-  </div>;
+  </div></PresenceProvider>;
 }

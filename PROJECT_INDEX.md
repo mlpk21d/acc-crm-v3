@@ -1,6 +1,6 @@
 # ACC CRM V3 Project Index
 
-Last updated: 2026-12-04
+Last updated: 2026-12-15
 
 This file is the fast-entry index for the repository. Update it whenever routes,
 domain boundaries, database modules, or major shared components change.
@@ -1291,3 +1291,19 @@ Every delete action checks the administrator role on the server.
 - The crop URL serves the current version, generating a default lazily for older images. GET and HEAD are supported; public responses now use no-store to avoid serving stale crops or retaining newly private files in caches. Previously cached responses and downloaded copies cannot be recalled.
 - `src/features/image-vault/public-links-dialog.tsx` lets users copy either link from the existing public globe in grid/list view; publish/unpublish confirmation describes both versions. Full image URL format remains unchanged.
 - Runtime/build and browser verification pending.
+
+## Activity-based user presence (admin-only)
+
+| Path | Purpose |
+| --- | --- |
+| `src/db/migrations/0100_user_presence.sql` | Single timestamp record per CRM user; index on recent activity, cascading delete |
+| `src/features/presence/status.ts` | Central 5-minute online / 15-minute away thresholds and 60-second throttle / 30-second polling |
+| `src/features/presence/data.ts` | Atomic throttled upsert, active Better Auth session check, ordered presence data |
+| `src/app/api/presence/activity/route.ts` | Authenticated, same-origin, server-timestamped activity POST for any CRM user |
+| `src/app/api/presence/route.ts` | Private, no-store presence GET restricted to Admin and Super Admin |
+| `src/features/presence/presence-provider.tsx` | Single authenticated app-level interaction listener and shared admin polling feed |
+| `src/features/presence/presence-ui.tsx` | Dashboard Online Users, expandable sidebar count, relative timestamps and status indicators |
+| `src/features/users/user-management-table.tsx` | Preserves existing columns and adds status beside name plus Last Active before Actions |
+| `tests/presence-status.test.mjs` | Time boundary and invalid/missing activity coverage |
+
+Apply the migration with `npm run db:migrate` before deploying the app. All logged-in users report genuine visible-page interactions. Only the existing Admin and Super Admin roles can view other users' presence; no new user management privileges or editable grants are introduced. No Redis, WebSockets, background job or new dependency.

@@ -982,3 +982,24 @@ button.contact-list-icon:hover, button.contact-list-icon:focus-visible { backgro
   font-size: 13px; color: #111827; cursor: copy; background: #f9fafb;
 }
 .users-link-input:focus { outline: 2px solid #111827; outline-offset: 1px; }
+
+/* Presence additions preserve the established CRM card, sidebar, and table treatments. */
+.presence-dot { display:inline-block; flex:0 0 9px; width:9px; height:9px; border-radius:50%; background:#9ca3af; }
+.presence-dot--online { background:#22c55e; }
+.presence-dot--away { background:#f59e0b; }
+.presence-dot--offline { background:#9ca3af; }
+.users-presence-name { display:flex; align-items:center; gap:7px; }
+.users-last-active { white-space:nowrap; color:#6b7280; font-size:13px; }
+.presence-widget { margin-top:20px; }
+.presence-count { font-size:13px; color:#6b7280; }
+.presence-widget-list,.sidebar-presence-list { padding:0; margin:0; list-style:none; }
+.presence-widget-list li { display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid #f3f4f6; }
+.presence-initials { display:grid; place-items:center; background:#e5e7eb; border-radius:50%; width:34px; height:34px; font-size:12px; font-weight:650; flex-shrink:0; }
+.presence-person { min-width:0; display:grid; gap:3px; font-size:14px; }
+.presence-person small { color:#6b7280; }
+.presence-when { margin-left:auto; display:flex; align-items:center; gap:7px; font-size:12px; color:#6b7280; white-space:nowrap; }
+.sidebar-presence { border-bottom:1px solid #e5e7eb; padding-bottom:10px; margin-bottom:12px; }
+.sidebar-presence-toggle { display:flex; align-items:center; gap:7px; width:100%; cursor:pointer; border:1px solid #e5e7eb; border-radius:8px; background:white; text-align:left; padding:9px 8px; font-size:12px; color:#4b5563; }
+.sidebar-presence-toggle > span:nth-last-child(2) { flex:1; }
+.sidebar-presence-list { padding:8px 10px 0; max-height:165px; overflow:auto; }
+.sidebar-presence-list li { display:flex; gap:9px; align-items:center; padding:5px 0; font-size:12px; color:#4b5563; }
