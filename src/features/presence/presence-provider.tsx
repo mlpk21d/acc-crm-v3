@@ -83,7 +83,9 @@ export function PresenceProvider({ children, canView }: { children: ReactNode; c
       inFlight = true;
       try {
         const response = await fetch("/api/presence", { credentials: "same-origin", cache: "no-store" });
-        if (response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          if (!stopped) setFeed({ users: [], onlineCount: 0, serverTime: "" });
+        } else if (response.ok) {
           const data = (await response.json()) as PresenceFeed;
           if (!stopped) setFeed(data);
         }
@@ -107,5 +109,5 @@ export function PresenceProvider({ children, canView }: { children: ReactNode; c
     };
   }, [canView, refreshKey]);
 
-  return <PresenceContext.Provider value={{ ...feed, loading, refresh: () => setRefreshKey((key) => key + 1) }}>{children}</PresenceContext.Provider>;
+  return <PresenceContext.Provider value={{ ...(canView ? feed : { users: [], onlineCount: 0, serverTime: "" }), loading: canView && loading, refresh: () => setRefreshKey((key) => key + 1) }}>{children}</PresenceContext.Provider>;
 }

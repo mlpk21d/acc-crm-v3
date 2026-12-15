@@ -32,13 +32,14 @@ function UserAvatar({ admin }: { admin: boolean }) {
   );
 }
 
-function UserRow({ user, ownAccount, canManage, onFeedback, onGenerate, presence }: {
+function UserRow({ user, ownAccount, canManage, onFeedback, onGenerate, presence, canViewPresence }: {
   user: ManagedUserSummary;
   ownAccount: boolean;
   canManage: boolean;
   onFeedback: (feedback: Feedback | null) => void;
   onGenerate: (user: ManagedUserSummary) => void;
   presence?: PresenceUser;
+  canViewPresence: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const admin = isAdministrator(user.role);
@@ -58,7 +59,7 @@ function UserRow({ user, ownAccount, canManage, onFeedback, onGenerate, presence
     });
   }
 
-  const identity = <><UserAvatar admin={admin} /><div><div className="users-presence-name">{presence && <PresenceDot status={presence.status} />}{user.display_name}</div>{username && <small>@{username}</small>}</div></>;
+  const identity = <><UserAvatar admin={admin} /><div><div className="users-presence-name">{canViewPresence && presence && <PresenceDot status={presence.status} />}{user.display_name}</div>{username && <small>@{username}</small>}</div></>;
 
   return (
     <tr aria-busy={pending}>
@@ -69,7 +70,7 @@ function UserRow({ user, ownAccount, canManage, onFeedback, onGenerate, presence
       <td>{crmRoleLabels[user.role]}</td>
       <td className="users-created">{dateFormat.format(user.created_at)}</td>
       <td><button type="button" className="users-generate-link" disabled={!canManage || pending || user.role === "super_admin"} title={user.role === "super_admin" ? "The Super Admin account is protected." : undefined} onClick={() => onGenerate(user)}><ButtonIcon kind="link" />Generate Link</button></td>
-      <td className="users-last-active"><time title={presence?.lastActivityAt ? new Date(presence.lastActivityAt).toLocaleString() : "No recorded activity"}>{activityLabel(presence?.lastActivityAt ?? null)}</time></td>
+      {canViewPresence && <td className="users-last-active"><time title={presence?.lastActivityAt ? new Date(presence.lastActivityAt).toLocaleString() : "No recorded activity"}>{activityLabel(presence?.lastActivityAt ?? null)}</time></td>}
       <td className="users-actions">
         <div className="users-row-actions">
           {canEdit && <Link className="users-edit" href={editHref} aria-label={`Edit user ${user.display_name}`}>
@@ -94,12 +95,12 @@ function UserRow({ user, ownAccount, canManage, onFeedback, onGenerate, presence
   );
 }
 
-export function UserManagementTable({ users, currentUserId, canManage }: { users: ManagedUserSummary[]; currentUserId: string; canManage: boolean }) {
+export function UserManagementTable({ users, currentUserId, canManage, canViewPresence }: { users: ManagedUserSummary[]; currentUserId: string; canManage: boolean; canViewPresence: boolean }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [linkModal, setLinkModal] = useState<{ name: string; link: string | null; loading: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const { users: presenceUsers } = usePresence();
-  const presenceById = new Map(presenceUsers.map((entry) => [entry.id, entry]));
+  const presenceById = new Map((canViewPresence ? presenceUsers : []).map((entry) => [entry.id, entry]));
 
   async function generateLink(user: ManagedUserSummary) {
     setCopied(false);
@@ -139,15 +140,15 @@ export function UserManagementTable({ users, currentUserId, canManage }: { users
               <th scope="col">Role</th>
               <th scope="col">Created</th>
               <th scope="col">One-Time Link</th>
-              <th scope="col">Last Active</th>
+              {canViewPresence && <th scope="col">Last Active</th>}
               <th scope="col" className="users-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
             {users.map((user) => (
-              <UserRow key={user.id} user={user} ownAccount={user.id === currentUserId} canManage={canManage} onFeedback={setFeedback} onGenerate={generateLink} presence={presenceById.get(user.id)} />
+              <UserRow key={user.id} user={user} ownAccount={user.id === currentUserId} canManage={canManage} onFeedback={setFeedback} onGenerate={generateLink} canViewPresence={canViewPresence} presence={presenceById.get(user.id)} />
             ))}
-            {!users.length && <tr><td colSpan={7}>No users found.</td></tr>}
+            {!users.length && <tr><td colSpan={canViewPresence ? 7 : 6}>No users found.</td></tr>}
           </tbody>
         </table>
       </div>

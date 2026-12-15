@@ -1307,3 +1307,5 @@ Every delete action checks the administrator role on the server.
 | `tests/presence-status.test.mjs` | Time boundary and invalid/missing activity coverage |
 
 Apply the migration with `npm run db:migrate` before deploying the app. All logged-in users report genuine visible-page interactions. Only the existing Admin and Super Admin roles can view other users' presence; no new user management privileges or editable grants are introduced. No Redis, WebSockets, background job or new dependency.
+
+Presence visibility is explicitly role-gated on all three UI surfaces, including the Users table header and cells even if a non-admin has user-list access. The shared provider exposes no presence data to non-admins and clears its feed on unauthorized responses. Activity reporting remains enabled for all authenticated CRM users.

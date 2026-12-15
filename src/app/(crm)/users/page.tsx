@@ -1,4 +1,4 @@
-import { can } from "@/features/auth/permissions";
+import { can, isAdministrator } from "@/features/auth/permissions";
 import { requirePermission } from "@/features/auth/session";
 import { listManagedUsers } from "@/features/users/data";
 import { UserManagementTable } from "@/features/users/user-management-table";
@@ -16,7 +16,7 @@ export default async function UsersPage() {
           <p>Manage user accounts and roles</p>
         </div>
       </div>
-      <UserManagementTable users={users} currentUserId={user.id} canManage={can(user, "users:manage")} />
+      <UserManagementTable users={users} currentUserId={user.id} canManage={can(user, "users:manage")} canViewPresence={isAdministrator(user.role)} />
     </section>
   );
 }
