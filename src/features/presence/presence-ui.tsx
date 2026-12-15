@@ -24,7 +24,7 @@ export function OnlineUsersWidget() {
   const { users, onlineCount, loading } = usePresence();
   const active = users.filter((user) => user.status === "online");
   return <section className="content-card dashboard-panel presence-widget">
-    <header><h2><ButtonIcon kind="users" />Online Users</h2><span className="presence-count">{onlineCount} online</span></header>
+    <header><h2><ButtonIcon kind="people" />Online Users</h2><span className="presence-count">{onlineCount} online</span></header>
     {active.length ? <ul className="presence-widget-list">{active.map((user) => <li key={user.id}>
       <span className="presence-initials" aria-hidden="true">{user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
       <div className="presence-person"><strong>{user.name}</strong><small>{roleLabel(user.role)}</small></div>
@@ -39,7 +39,7 @@ export function SidebarPresence() {
   const active = users.filter((user) => user.status === "online");
   return <div className="sidebar-presence">
     <button type="button" className="sidebar-presence-toggle" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
-      <ButtonIcon kind="users" /><PresenceDot status={onlineCount ? "online" : "offline"} />
+      <ButtonIcon kind="people" /><PresenceDot status={onlineCount ? "online" : "offline"} />
       <span>{loading ? "Checking users…" : `${onlineCount} users online`}</span>
       <span aria-hidden="true">{expanded ? "⌃" : "⌄"}</span>
     </button>
