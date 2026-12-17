@@ -66,6 +66,14 @@ export function invoiceToday() {
   const part = (name: string) => parts.find(({ type }) => type === name)?.value;
   return [part("year"), part("month"), part("day")].join("-");
 }
+/** Browser print title (without the .pdf extension added by Save as PDF). */
+export function invoicePdfTitle(projectName: string, invoiceNumber: string) {
+  const safePart = (value: string, maxLength: number, fallback: string) =>
+    value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "").slice(0, maxLength).replace(/-+$/g, "") || fallback;
+  return `ACC-${safePart(projectName, 100, "Project")}-${safePart(invoiceNumber, 100, "Invoice")}`;
+}
+
 export function invoiceLogo({ logoId, useDefaultLogo }: InvoiceBrand) {
   return logoId ? `/api/invoices/logo/${logoId}` : useDefaultLogo ? "/images/acc-logo.svg" : null;
 }
