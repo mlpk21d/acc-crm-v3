@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { emptyParty, invoiceAmounts } from "../src/features/invoices/model.ts";
+import { emptyParty, invoiceAmounts, invoicePdfTitle } from "../src/features/invoices/model.ts";
 import { invoiceSchema } from "../src/features/invoices/validation.ts";
 
 const draft = {
@@ -30,4 +30,10 @@ test("requires a positive manual total for unpriced lines and validates dates an
   for (const percentage of ["", "0", "100.01"]) {
     assert.equal(invoiceSchema.safeParse({ ...draft, requestType: "percentage", percentage }).success, false);
   }
+});
+
+test("invoice print title uses the ACC-project-invoice number format", () => {
+  assert.equal(invoicePdfTitle("Smith Kitchen", "20261217-001"), "ACC-Smith-Kitchen-20261217-001");
+  assert.equal(invoicePdfTitle("  André / Kitchen  ", "000123"), "ACC-Andre-Kitchen-000123");
+  assert.equal(invoicePdfTitle(" / ", "42"), "ACC-Project-42");
 });
