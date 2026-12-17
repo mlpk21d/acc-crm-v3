@@ -79,7 +79,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/api/invoices/logo/[logoId]` | `src/app/api/invoices/logo/[logoId]/route.ts` | Permission-protected invoice logo |
 | `/contacts` | `src/app/(crm)/contacts/page.tsx` | Company followed directly by Phone (Contact name column omitted); legacy-style 14px rows with full-width Status colors, functional filters, matching total, single-line removable filter chips and an underlined Clear all link, 15-row pagination, live-style Contacted switch, rich-text Comment modal, and View/Edit icons |
 | `/contacts/new` | `src/app/(crm)/contacts/new/page.tsx` | Create contact (write permission) |
-| `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Contact detail |
+| `/contacts/[id]` | `src/app/(crm)/contacts/[id]/page.tsx` | Read-only Company, Person & Contact, and Sales Notes cards; responsive shared styling and permission-gated Edit Contact button |
 | `/contacts/[id]/edit` | `src/app/(crm)/contacts/[id]/edit/page.tsx` | Live three-panel Contact edit form, with admin-only deletion |
 | `/projects` | `src/app/(crm)/projects/page.tsx` | Searchable paginated list |
 | `/vendors` | `src/app/(crm)/vendors/page.tsx` | Placeholder page; sidebar entry directly below Projects, available with projects:read |
