@@ -72,7 +72,7 @@ closely as practical. V3 is a platform/backend modernization, not a visual redes
 | `/profile/edit` | `src/app/(crm)/profile/edit/page.tsx` | Edit own name, sign-in email, and password |
 | `/invoices` | `src/app/(crm)/invoices/page.tsx` | Paginated invoices with status, total, and View/Edit/Delete actions |
 | `/invoices/new` | `src/app/(crm)/invoices/new/page.tsx` | Create invoice from company defaults |
-| `/invoices/[invoiceId]` | `src/app/(crm)/invoices/[invoiceId]/page.tsx` | Completed invoice and browser print |
+| `/invoices/[invoiceId]` | `src/app/(crm)/invoices/[invoiceId]/page.tsx` | Completed invoice and browser print; status hidden on paper/PDF, suggested filename `ACC-<Project>-<Invoice Number>.pdf` |
 | `/invoices/[invoiceId]/edit` | `src/app/(crm)/invoices/[invoiceId]/edit/page.tsx` | Edit a saved invoice |
 | `/invoices/import` | `src/app/(crm)/invoices/import/page.tsx` | Admin-only legacy invoice CSV import |
 | `/invoices/settings` | `src/app/(crm)/invoices/settings/page.tsx` | Default company details and logo |
