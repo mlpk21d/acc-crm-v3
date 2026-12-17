@@ -1,6 +1,6 @@
 # ACC CRM V3 Project Index
 
-Last updated: 2026-12-15
+Last updated: 2026-12-17
 
 This file is the fast-entry index for the repository. Update it whenever routes,
 domain boundaries, database modules, or major shared components change.
@@ -1291,6 +1291,11 @@ Every delete action checks the administrator role on the server.
 - The crop URL serves the current version, generating a default lazily for older images. GET and HEAD are supported; public responses now use no-store to avoid serving stale crops or retaining newly private files in caches. Previously cached responses and downloaded copies cannot be recalled.
 - `src/features/image-vault/public-links-dialog.tsx` lets users copy either link from the existing public globe in grid/list view; publish/unpublish confirmation describes both versions. Full image URL format remains unchanged.
 - Runtime/build and browser verification pending.
+
+## Mobile navigation and online-count wording (2026-12-17)
+
+- `src/app/globals.css`: the hamburger drawer overrides the legacy 900px wrapping rule so navigation is a full-width vertical list on mobile; desktop navigation is unchanged.
+- `src/features/presence/presence-ui.tsx`: admin sidebar presence count uses singular `1 user online` and plural wording otherwise; authorization and polling behavior are unchanged.
 
 ## Activity-based user presence (admin-only)
 
