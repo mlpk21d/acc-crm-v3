@@ -142,6 +142,7 @@
   body:has(.invoice-print-page) :is(.crm-sidebar, .crm-mobile-header, .crm-mobile-overlay, .invoice-detail-bar) { display: none !important; }
   body:has(.invoice-print-page) .crm-main { margin: 0; }
   body:has(.invoice-print-page) .crm-content { max-width: none; padding: 0; }
+  .invoice-print-page .invoice-sheet-status { display: none !important; }
   .invoice-print-page .invoice-sheet { max-width: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .invoice-sheet tr, .invoice-sheet-meta, .invoice-sheet-footer { break-inside: avoid; }
 }
