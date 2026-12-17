@@ -59,7 +59,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
       )}
       <div className="content-card contact-list-card">
         <table className="contact-table">
-          <thead><tr><th>Company</th><th>Contact</th><th>Phone</th><th>Region</th><th>Location</th><th>Status</th><th className="contact-list-control">Contacted</th><th className="contact-list-control">Comment</th><th className="contact-list-control">Actions</th></tr></thead>
+          <thead><tr><th>Company</th><th>Phone</th><th>Region</th><th>Location</th><th>Status</th><th className="contact-list-control">Contacted</th><th className="contact-list-control">Comment</th><th className="contact-list-control">Actions</th></tr></thead>
           <tbody>
             {rows.map((contact) => {
               const color = contactStatusColor(contact.status, contact.status_label, contact.status_color);
@@ -69,7 +69,6 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
                 style={color ? { "--contact-row-color": color } as CSSProperties : undefined}
               >
                 <td><strong>{contact.company_name || "—"}</strong></td>
-                <td>{[contact.first_name, contact.last_name].filter(Boolean).join(" ") || "—"}</td>
                 <td>{contact.phone ? <a className="contact-list-phone" href={`tel:${contact.phone}`}>{contact.phone}</a> : "—"}</td>
                 <td>{contact.region || "—"}</td>
                 <td>{contact.location || "—"}</td>
