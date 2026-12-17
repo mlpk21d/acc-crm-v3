@@ -47,14 +47,16 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   return (
     <section className="contact-view">
       <header className="profile-heading contact-view-heading">
-        <div>
-          <Link href="/contacts" className="profile-button"><ButtonIcon kind="arrow-left" />Back to Contacts</Link>
+        <div className="contact-view-actions">
+          <Link href="/contacts" className="profile-button contact-view-back"><ButtonIcon kind="arrow-left" />Back to Contacts</Link>
+          {can(user, "contacts:write") && (
+            <Link href={`/contacts/${id}/edit`} className="profile-button profile-primary"><ButtonIcon kind="edit" />Edit Contact</Link>
+          )}
+        </div>
+        <div className="contact-view-title">
           <h1>{name}</h1>
           {contact.company_name && contact.company_name !== name && <p>{contact.company_name}</p>}
         </div>
-        {can(user, "contacts:write") && (
-          <Link href={`/contacts/${id}/edit`} className="profile-button profile-primary"><ButtonIcon kind="edit" />Edit Contact</Link>
-        )}
       </header>
       <div className="crm-form-panels contact-view-panels">
         <section className="crm-form-panel" aria-labelledby="contact-view-company">
