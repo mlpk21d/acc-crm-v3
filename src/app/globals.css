@@ -171,6 +171,9 @@ a { color: inherit; text-decoration: none; }
   .crm-mobile-backdrop { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: rgba(17,24,39,.5); cursor: pointer; }
   .crm-mobile-drawer { position: absolute; top: 0; bottom: 0; left: 0; width: min(288px,85vw); background: white; display: flex; flex-direction: column; box-shadow: 8px 0 24px rgba(0,0,0,.1); }
   .crm-mobile-drawer .crm-brand { justify-content: space-between; }
+  /* Keep hamburger navigation as a single vertical list, not the wrapped tablet row. */
+  .crm-mobile-drawer .crm-nav { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: 100%; min-height: 0; }
+  .crm-mobile-drawer .crm-nav a { width: 100%; flex: 0 0 auto; }
   .crm-mobile-drawer .crm-sidebar-footer { display: block; }
 }
 
