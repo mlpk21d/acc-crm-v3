@@ -24,7 +24,7 @@ export function SidebarPresence() {
   return <div className="sidebar-presence">
     <button type="button" className="sidebar-presence-toggle" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
       <ButtonIcon kind="people" /><PresenceDot status={onlineCount ? "online" : "offline"} />
-      <span>{loading ? "Checking users…" : unavailable ? "Presence unavailable" : `${onlineCount} users online`}</span>
+      <span>{loading ? "Checking users…" : unavailable ? "Presence unavailable" : `${onlineCount} ${onlineCount === 1 ? "user" : "users"} online`}</span>
       <span aria-hidden="true">{expanded ? "⌃" : "⌄"}</span>
     </button>
     {expanded && <ul className="sidebar-presence-list">{active.length ? active.map((user) =>
